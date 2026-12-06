@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "units": "metres",
+  "axes": {
+    "forward": "+X",
+    "up": "+Y",
+    "right": "+Z"
+  },
+  "tolerance": 0.000002,
+  "chassis": {
+    "center": [
+      0,
+      0.48,
+      0
+    ],
+    "size": [
+      1.45,
+      0.65,
+      0.9
+    ]
+  },
+  "rearSeamX": -0.4,
+  "slots": {
+    "wheels": {
+      "anchors": [
+        [
+          -0.5,
+          0.25,
+          -0.48
+        ],
+        [
+          -0.5,
+          0.25,
+          0.48
+        ],
+        [
+          0.45,
+          0.25,
+          -0.48
+        ],
+        [
+          0.45,
+          0.25,
+          0.48
+        ]
+      ],
+      "radius": 0.25,
+      "width": 0.2,
+      "hubExtension": 0.0375,
+      "spinAxis": "+Z",
+      "instances": 4
+    },
+    "forks": {
+      "anchors": [
+        [
+          1.12,
+          0.13,
+          -0.25
+        ],
+        [
+          1.12,
+          0.13,
+          0.25
+        ]
+      ],
+      "size": [
+        0.88,
+        0.1,
+        0.14
+      ],
+      "liftTravel": [
+        0,
+        1.25
+      ],
+      "instances": 2
+    },
+    "cabin": {
+      "anchor": [
+        -0.22,
+        1.06,
+        0
+      ],
+      "size": [
+        0.75,
+        0.55,
+        0.74
+      ],
+      "instances": 1
+    },
+    "body": {
+      "anchor": [
+        0.1625,
+        0.48,
+        0
+      ],
+      "size": [
+        1.125,
+        0.65,
+        0.9
+      ],
+      "instances": 1
+    },
+    "rear": {
+      "anchor": [
+        -0.5625,
+        0.48,
+        0
+      ],
+      "size": [
+        0.325,
+        0.65,
+        0.9
+      ],
+      "instances": 1
+    }
+  },
+  "mast": {
+    "anchor": [
+      0.68,
+      0.95,
+      0
+    ],
+    "size": [
+      0.12,
+      1.65,
+      0.76
+    ]
+  },
+  "budgets": {
+    "meshesPerPart": 24,
+    "meshesPerForklift": 140,
+    "previewDrawCalls": 320,
+    "previewTriangles": 200000,
+    "previewGeometries": 180,
+    "previewTextures": 8,
+    "desktopMedianFrameMs": 16.7,
+    "desktopP95FrameMs": 33.3,
+    "mobileMedianFrameMs": 33.3,
+    "mobileP95FrameMs": 50
+  }
+}

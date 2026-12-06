@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help deps init dev dev-lan build preview typecheck test test-unit test-simulation test-e2e smoke
+.PHONY: help deps init dev dev-lan build preview typecheck test test-unit test-simulation test-e2e smoke asset-check
 
 help:
 	@echo make dev             - ensure dependencies, build and start at http://127.0.0.1:5173
@@ -13,6 +13,7 @@ help:
 	@echo make test-simulation - run headless Rapier physics tests
 	@echo make test-e2e        - build and run Playwright, install Chromium if needed
 	@echo make smoke           - run the production browser smoke test
+	@echo make asset-check     - check the asset catalog, geometry, mounts and TypeScript
 
 deps:
 	npm run setup:deps
@@ -51,3 +52,6 @@ test-e2e: deps
 
 smoke: deps
 	npm run smoke
+
+asset-check: deps
+	node .agents/skills/game-asset-creator/scripts/validate-asset.mjs

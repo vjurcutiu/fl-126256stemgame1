@@ -37,6 +37,12 @@ ipconfig
 
 Open `http://<PC-local-IPv4>:5173/` on the phone or tablet, using the active network adapter's IPv4 address (Vite also prints its network URL). Allow Node/Vite through the Windows firewall for the private network only if prompted. Stop with Ctrl+C when finished; do not expose this development server to the public internet. The ordinary `make dev` remains loopback-only.
 
+## Codex asset-generation skill
+
+The repository includes [game-asset-creator](.agents/skills/game-asset-creator/SKILL.md) under `.agents/skills/`. In Codex, invoke `$game-asset-creator` when creating or refining forklift parts or warehouse assets. The skill uses current geometry, mounting, art and performance contracts; it includes an optional offline Blender GLB candidate exporter. The game still uses procedural descriptors until a separate GLB integration is implemented. No Blender installation or runtime dependency is required for the default workflow.
+
+Run `make asset-check` for focused TypeScript and asset contract validation. Run the existing full regression and actual visual/device review before release.
+
 ## Local development
 
 Prerequisites: Node.js 22 LTS (or newer compatible Node), npm, GNU Make, and a desktop Chromium browser with WebGL 2 support. Commands work from PowerShell with Make on PATH.

@@ -73,7 +73,7 @@ Implementation added; acceptance pending. See [D02 status](docs/D02-status.md).
 
 Acceptance checks:
 - D02-T01 (unit): four 90-degree rotations return to the initial orientation; reverse rotation is consistent.
-- D02-T02 (integration): rotation commands work during play; repeated presses in the active direction do not queue turns, opposite input reverses the current transition, and fresh input works after settling.
+- D02-T02 (integration): rotation commands work during play; two quick presses produce a continuous 180-degree turn, rapid bursts cannot queue more than two quarter-turns ahead of the camera, opposite input cancels buffered travel or reverses the active transition, and fresh input works after settling.
 - D02-T03 (visual): inspect all four orientations; warehouse and forklift remain legible and framing is sensible.
 
 ### D03 — Physics runtime and collisions

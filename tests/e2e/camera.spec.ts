@@ -28,16 +28,17 @@ test('D02-T02 keyboard rotation, reversal, and rapid input', async ({ page }) =>
   await page.keyboard.press('q');
   await expectAngle(canvas, 3);
 
-  // Deliver a burst in one browser task so slow software rendering cannot
-  // accidentally allow a new quarter-turn to settle between key events.
-  for (const [code, angle] of [['KeyE', 0], ['KeyQ', 3]] as const) {
-    await page.evaluate((keyCode) => {
-      for (let i = 0; i < 20; i++) {
+  // A double press should turn 180 degrees continuously. Five presses in
+  // the same browser task should produce exactly the same bounded rotation.
+  // Deliver the burst atomically to eliminate machine-dependent input gaps.
+  for (const [code, count, angle] of [['KeyE', 2, 1], ['KeyQ', 5, 3]] as const) {
+    await page.evaluate(({ keyCode, count }) => {
+      for (let i = 0; i < count; i++) {
         const init = { code: keyCode, key: keyCode.slice(-1).toLowerCase(), bubbles: true, cancelable: true };
         window.dispatchEvent(new KeyboardEvent('keydown', init));
         window.dispatchEvent(new KeyboardEvent('keyup', init));
       }
-    }, code);
+    }, { keyCode: code, count });
     await expectAngle(canvas, angle);
     // Keep observing the running scene after the burst. A queued rotation
     // must not start after the initial transition has settled.

@@ -20,20 +20,23 @@ export interface SceneBounds {
 
 const SNAP_THRESHOLD = 0.001;
 const MAX_TURNS_PER_SECOND = 3;
+// One active quarter-turn plus at most one buffered quarter-turn.
+const MAX_OUTSTANDING_TURNS = 2;
 const DAMPING = 14;
 
 export function normalizeTurn(turn: number): number {
   return ((turn % 4) + 4) % 4;
 }
 
-/** Accept one quarter-turn at a time. Repeated same-direction presses
- * during a transition are ignored; an opposite press reverses the active
- * transition towards its starting orientation, not a queued destination.
+/** Extend the active target by at most one extra quarter-turn. Interpolate
+ * directly towards the final target, without stopping at intermediate angles.
+ * Once the first quarter-turn is traversed, the buffer has room again.
+ * Opposite presses consume the buffered turn before reversing active motion.
  */
 export function requestTurn(state: RotationState, direction: TurnDirection): RotationState {
-  const remaining = state.target - state.current;
-  if (remaining !== 0 && Math.sign(remaining) === direction) return state;
-  return { current: state.current, target: state.target + direction };
+  const target = state.target + direction;
+  if (Math.abs(target - state.current) > MAX_OUTSTANDING_TURNS) return state;
+  return { current: state.current, target };
 }
 
 export function isRotating(state: RotationState): boolean {

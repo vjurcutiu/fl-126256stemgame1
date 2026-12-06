@@ -41,22 +41,79 @@ describe('D02-T01 quarter-turn camera mathematics', () => {
     expect(settle(requestTurn(partiallyRotated, -1)).current).toBe(0);
   });
 
-  it.each([-1, 1] as const)('does not queue rapid presses in direction %i', (direction) => {
+  it.each([-1, 1] as const)('accepts two rapid turns but discards a longer burst in direction %i', (direction) => {
     let state = requestTurn({ current: 0, target: 0 }, direction);
-    // A burst can arrive before the first rendered frame.
-    for (let i = 0; i < 50; i++) state = requestTurn(state, direction);
+    // A double press before the first rendered frame must be accepted.
+    state = requestTurn(state, direction);
     expect(state.current).toBe(0);
-    expect(state.target).toBe(direction);
+    expect(state.target).toBe(2 * direction);
+    for (let i = 0; i < 50; i++) state = requestTurn(state, direction);
+    expect(state.target).toBe(2 * direction);
     state = advanceRotation(state, 1 / 60);
     const before = state.current;
     for (let i = 0; i < 50; i++) state = requestTurn(state, direction);
     expect(state.current).toBe(before);
-    expect(state.target).toBe(direction);
+    expect(state.target).toBe(2 * direction);
     const finished = settle(state);
-    expect(finished.current).toBe(normalizeTurn(direction));
+    expect(finished.current).toBe(normalizeTurn(2 * direction));
     expect(advanceRotation(finished, 1)).toEqual(finished);
     // Once settled, another deliberate press must still work.
-    expect(settle(requestTurn(finished, direction)).current).toBe(normalizeTurn(2 * direction));
+    expect(settle(requestTurn(finished, direction)).current).toBe(normalizeTurn(3 * direction));
+  });
+
+  it.each([-1, 1] as const)('extends a moving turn and crosses the intermediate angle without pausing (%i)', (direction) => {
+    const first = requestTurn({ current: 0, target: 0 }, direction);
+    let state = advanceRotation(first, 0.1);
+    const before = state.current;
+    state = requestTurn(state, direction);
+    expect(state.current).toBe(before);
+    expect(state.target).toBe(2 * direction);
+    // The animation must remain active and move continuously at the
+    // intermediate quarter-turn, rather than settling or starting over.
+    let crossed = false;
+    for (let i = 0; i < 120; i++) {
+      const previous = state.current * direction;
+      state = advanceRotation(state, 1 / 60);
+      const next = state.current * direction;
+      if (previous < 1 && next >= 1) {
+        expect(isRotating(state)).toBe(true);
+        expect(next - previous).toBeGreaterThan(0.02);
+        const following = advanceRotation(state, 1 / 60);
+        expect((following.current - state.current) * direction).toBeGreaterThan(0.02);
+        crossed = true;
+        break;
+      }
+    }
+    expect(crossed).toBe(true);
+    expect(settle(state).current).toBe(normalizeTurn(2 * direction));
+  });
+
+  it('refills only the available buffer slot after passing an intermediate angle', () => {
+    let state = requestTurn(requestTurn({ current: 3, target: 3 }, 1), 1);
+    expect(requestTurn(state, 1)).toEqual(state);
+    for (let i = 0; i < 120 && state.current < 4; i++) {
+      state = advanceRotation(state, 1 / 60);
+    }
+    expect(state.current).toBeGreaterThanOrEqual(4);
+    expect(isRotating(state)).toBe(true);
+    const before = state.current;
+    state = requestTurn(state, 1);
+    expect(state.current).toBe(before);
+    expect(state.target).toBe(6);
+    expect(requestTurn(state, 1)).toEqual(state);
+    expect(settle(state).current).toBe(2);
+  });
+
+  it('cancels the extra turn before reversing the active turn', () => {
+    let state = requestTurn(requestTurn({ current: 0, target: 0 }, 1), 1);
+    state = advanceRotation(state, 0.05);
+    const before = state.current;
+    state = requestTurn(state, -1);
+    expect(state.current).toBe(before);
+    expect(state.target).toBe(1);
+    state = requestTurn(state, -1);
+    expect(state.target).toBe(0);
+    expect(settle(state).current).toBe(0);
   });
 
   it('reverses an active turn without accumulating alternating requests', () => {

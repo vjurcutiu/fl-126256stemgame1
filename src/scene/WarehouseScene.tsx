@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { CameraController } from './CameraController';
 import { restingCenterY, sceneConfig } from './config';
 import type { Vec3 } from './config';
 
@@ -68,12 +69,29 @@ export function WarehouseScene({ onReady }: { onReady: () => void }) {
         color="#9aafb9"
       />
       <gridHelper args={[10, 10, '#748c98', '#899da7']} position={[0, floor.top + 0.005, 0]} />
-      <Box position={[0, 0.7, -4.85]} size={[12, 1.4, 0.3]} color="#b4c6cf" />
-      <Box position={[-5.85, 0.7, 0]} size={[0.3, 1.4, 10]} color="#b4c6cf" />
+      {/* Low perimeter walls keep the cargo visible from all four angles. */}
+      {[-4.85, 4.85].map((z) => (
+        <Box key={'z' + z} position={[0, 0.22, z]} size={[12, 0.44, 0.3]} color="#b4c6cf" />
+      ))}
+      {[-5.85, 5.85].map((x) => (
+        <Box key={'x' + x} position={[x, 0.22, 0]} size={[0.3, 0.44, 9.4]} color="#b4c6cf" />
+      ))}
+      {/* Static shelving blockout. Its physical colliders arrive in D03. */}
+      <group position={[-3.8, 0, -3.1]}>
+        {[-1.1, 1.1].flatMap((x) =>
+          [-0.42, 0.42].map((z) => (
+            <Box key={x + ':' + z} position={[x, 0.8, z]} size={[0.12, 1.6, 0.12]} color="#526779" />
+          )),
+        )}
+        {[0.25, 0.85, 1.45].map((y) => (
+          <Box key={y} position={[0, y, 0]} size={[2.3, 0.10, 0.96]} color="#8497a4" />
+        ))}
+      </group>
       <Box position={[2.8, restingCenterY(1), -1.6]} size={[1, 1, 1]} color="#c78145" />
       <Box position={[3.9, restingCenterY(0.7), -1.6]} size={[0.85, 0.7, 0.85]} color="#549a92" />
       <Box position={[2.8, restingCenterY(0.65), 1.2]} size={[1.2, 0.65, 0.8]} color="#637fb3" />
       <ForkliftPlaceholder />
+      <CameraController />
       <FrameReady onReady={onReady} />
     </>
   );

@@ -4,7 +4,16 @@ A desktop-browser technical demonstration for a prospective educational mini-gam
 
 ## Current state
 
-D01 adds the React/Vite/TypeScript foundation and a directly rendered Three.js scene with static placeholder geometry. Camera rotation, driving, rigid-body physics, lifting and stacking are deliberately deferred to D02–D06. This is not yet a playable forklift game.
+D01–D02 add the React/Vite/TypeScript foundation, static warehouse blockout, orthographic camera and smooth four-angle rotation. Driving, rigid-body physics, lifting and stacking are deliberately deferred to D03–D06. This is not yet a playable forklift game.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Q | Rotate one quarter-turn toward the previous angle |
+| E | Rotate one quarter-turn toward the next angle |
+
+Each physical press requests one 90° turn; holding a key does not repeat it. Rapid presses accumulate, and opposite presses cancel outstanding rotation. The camera automatically frames the warehouse at desktop window sizes.
 
 ## Local development
 
@@ -40,10 +49,10 @@ Stop any local preview server before browser tests; Playwright starts its own pr
 ## Layout
 
 - `src/App.tsx`: canvas host and renderer failure handling.
-- `src/scene/`: initial scene configuration and static warehouse blockout.
+- `src/scene/`: warehouse blockout, camera configuration, rotation math and camera controller.
 - `tests/unit/`: deterministic tests.
 - `tests/e2e/`: production-browser smoke tests and screenshots.
-- `docs/D01-status.md`: initial implementation and validation record.
+- `docs/D01-status.md`, `docs/D02-status.md`: implementation and validation records.
 
 ## Production
 

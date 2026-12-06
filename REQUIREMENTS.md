@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01 implementation added; build, unit and browser acceptance remain pending execution. D02–D09 are planned.
+Status: D01–D02 implementation added; build, unit and browser acceptance remain pending a successful validation run. D03–D09 are planned.
 Scope: pre-contract, single-level desktop browser demonstration, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
@@ -64,10 +64,12 @@ Acceptance checks:
 
 **Testing complexity: Moderate.** Depends on D01. Features: F03, F04, F12.
 
-- [ ] Set up a simple warehouse blockout and orthographic isometric camera.
-- [ ] Implement four orientations and clockwise/counterclockwise rotation with smooth transitions.
-- [ ] Maintain the scene framing and consistent camera behavior during rotation.
-- [ ] Define and document the keyboard mapping.
+- [x] Set up a simple warehouse blockout and orthographic isometric camera.
+- [x] Implement four orientations and clockwise/counterclockwise rotation with smooth transitions.
+- [x] Maintain the scene framing and consistent camera behavior during rotation.
+- [x] Define and document the keyboard mapping.
+
+Implementation added; acceptance pending. See [D02 status](docs/D02-status.md).
 
 Acceptance checks:
 - D02-T01 (unit): four 90-degree rotations return to the initial orientation; reverse rotation is consistent.

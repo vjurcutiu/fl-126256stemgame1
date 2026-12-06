@@ -1,4 +1,4 @@
-name: D01 foundation validation
+name: Demo validation
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -20,17 +20,24 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: npm run setup:deps
+      - name: Record dependency audit
+        run: npm audit --json > npm-audit.json || true
+      - name: Unit tests
+        run: make test-unit
+      - name: Production build
+        run: make build
       - name: Install Chromium and system libraries
         run: npm exec -- playwright install --with-deps chromium
-      - name: Unit and production browser tests
-        run: make test
+      - name: Production browser tests
+        run: npm exec -- playwright test
       - name: Preserve validation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: d01-validation-evidence
+          name: demo-validation-evidence
           path: |
             package-lock.json
+            npm-audit.json
             playwright-report/
             test-results/
           if-no-files-found: ignore

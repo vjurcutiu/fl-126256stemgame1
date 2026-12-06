@@ -16,7 +16,7 @@ async function ready(page: Page) {
   return canvas;
 }
 
-test('P01-T06 Sims walls, desktop guide outside canvas, and reversible perspective transparency', async ({ page }, testInfo) => {
+test('P01-T06 Sims walls, persistent desktop guide outside canvas in all camera modes, and reversible perspective transparency', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -26,9 +26,23 @@ test('P01-T06 Sims walls, desktop guide outside canvas, and reversible perspecti
   const build = await canvas.getAttribute('data-visual-build');
   const epoch = await canvas.getAttribute('data-reset-epoch');
   await expect(guide).toBeVisible();
-  await expect(guide).toContainText('Raise / lower forks');
-  const stage = await canvas.boundingBox(), help = await guide.boundingBox();
-  expect(help!.y).toBeGreaterThanOrEqual(stage!.y + stage!.height - 1);
+  const originalGuide = await guide.elementHandle();
+  async function expectGuideBelowViewport() {
+    await expect(guide).toHaveCount(1);
+    await expect(guide).toBeVisible();
+    await expect(guide).toContainText('Raise / lower forks');
+    await expect(guide).toContainText('Rotate isometric view');
+    await expect.poll(async () => {
+      const stage = await canvas.boundingBox(), help = await guide.boundingBox();
+      if (!stage || !help) return false;
+      const viewport = page.viewportSize()!;
+      return help.y >= stage.y + stage.height - 1 &&
+        help.y + help.height <= viewport.height + 1 &&
+        stage.width > 100 && stage.height > 100;
+    }).toBe(true);
+    expect(await guide.evaluate((element, old) => element === old, originalGuide!)).toBe(true);
+  }
+  await expectGuideBelowViewport();
   const walls = ['wall-x--1|wall-z--1', 'wall-x--1|wall-z-1', 'wall-x-1|wall-z-1', 'wall-x-1|wall-z--1'];
   for (let i = 0; i < 4; i++) {
     if (i) await page.keyboard.press('e');
@@ -42,7 +56,7 @@ test('P01-T06 Sims walls, desktop guide outside canvas, and reversible perspecti
   }
   await page.keyboard.press('v');
   await expect(canvas).toHaveAttribute('data-camera-mode', 'third-person');
-  await expect(guide).toHaveCount(0);
+  await expectGuideBelowViewport();
   await expect(canvas).toHaveAttribute('data-art-raised-walls', 'wall-x--1|wall-x-1|wall-z--1|wall-z-1');
   await expect.poll(() => read(canvas, 'camera-ghost-meshes')).toBeGreaterThan(0);
   await expect(canvas).toHaveAttribute('data-camera-ghost-opacity', '0.19');
@@ -53,7 +67,7 @@ test('P01-T06 Sims walls, desktop guide outside canvas, and reversible perspecti
   // nearby pallet becomes translucent only in the driver view.
   await page.keyboard.press('v');
   await expect(canvas).toHaveAttribute('data-camera-mode', 'first-person');
-  await expect(guide).toHaveCount(0);
+  await expectGuideBelowViewport();
   await expect(canvas).toHaveAttribute('data-camera-hidden-parts', '2');
   await expect.poll(() => read(canvas, 'camera-ghost-cargo')).toBeGreaterThan(0);
   await expect(canvas).toHaveAttribute('data-camera-ghost-opacity', '0.25');
@@ -63,11 +77,12 @@ test('P01-T06 Sims walls, desktop guide outside canvas, and reversible perspecti
   await expect(canvas).toHaveAttribute('data-camera-ghost-meshes', '0');
   await expect(canvas).toHaveAttribute('data-camera-ghost-opacity', '1');
   await expect(canvas).toHaveAttribute('data-art-raised-walls', walls[3]);
-  await expect(guide).toBeVisible();
+  await expectGuideBelowViewport();
   await expect(canvas).toHaveAttribute('data-visual-build', build!);
   await expect(canvas).toHaveAttribute('data-reset-epoch', epoch!);
   expect(await canvas.evaluate((element, old) => element === old, original!)).toBe(true);
   await original?.dispose();
+  await originalGuide?.dispose();
   expect(errors).toEqual([]);
 });
 

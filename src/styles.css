@@ -65,10 +65,7 @@ html, body, #root {
 /* Desktop guide and actions have their own layout rows, never covering
    the projected warehouse. Touch retains its existing reserved areas. */
 .warehouse.is-desktop {
-  display:grid; grid-template-areas:"actions" "stage"; grid-template-rows:auto minmax(0,1fr);
-}
-.warehouse.is-desktop.is-overview {
-  grid-template-areas:"actions" "stage" "guide"; grid-template-rows:auto minmax(0,1fr) auto;
+  display:grid; grid-template-areas:"actions" "stage" "guide"; grid-template-rows:auto minmax(0,1fr) auto;
 }
 .is-desktop .warehouse-stage { grid-area:stage; overflow:hidden; }
 .is-desktop .warehouse-view-actions {

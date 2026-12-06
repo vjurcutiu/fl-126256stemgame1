@@ -4,7 +4,7 @@ const controls = [
   ['Z / X', '', 'Raise / lower forks'],
   ['Space', '', 'Brake'],
   ['Shift', '', 'Precision (hold)'],
-  ['Q / E', '', 'Rotate view'],
+  ['Q / E', '', 'Rotate isometric view'],
   ['V', '', 'Switch camera'],
   ['R', '', 'Reset level'],
 ] as const;

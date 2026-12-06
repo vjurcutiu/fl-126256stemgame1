@@ -90,7 +90,7 @@ function WarehouseScreen({ build, graphics, onGraphics }: {
               onClick={() => { touch.input.clear(); reset.request('manual'); }}>Reset <kbd>R</kbd></button>
             <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>
           </div>
-          {mode === 'isometric' && <DesktopControlGuide />}
+          <DesktopControlGuide />
         </>}
     </main>
   );

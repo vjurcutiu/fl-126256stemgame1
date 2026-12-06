@@ -1,6 +1,6 @@
 # Customization workshop — requirements and implementation batches
 
-**Status:** C01–C05 implemented; all 15 assets are selectable, the build persists locally, and the default workshop has a polished interactive studio preview. C06 module acceptance remains outstanding. Full automated and visual acceptance pending. See [C01](C01-status.md), [C02](C02-status.md), [C03](C03-status.md), [C04](C04-status.md) and [C05 implementation record](C05-status.md).
+**Status:** C01–C05 implemented; the owner approved the workshop hands-on on 2026-12-06 and requested [tablet and phone support](mobile-requirements.md) next. Full automated and visual acceptance (C06) remains outstanding. See [C01](C01-status.md), [C02](C02-status.md), [C03](C03-status.md), [C04](C04-status.md) and [C05](C05-status.md).
 
 **Decision:** The owner accepted the playable forklift module on 2026-12-06 and requested five groups of interchangeable, cool/funny visual parts, three variants per group. This extends the original pre-contract desktop demo; it is not a claim that the Upwork client explicitly required this expansion. Follow the [main requirements](../REQUIREMENTS.md) and [fl-prod process](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
 
@@ -10,7 +10,7 @@ Build a playful 3D robotics workshop where the visitor assembles their own forkl
 
 Keep all 243 combinations playable using the existing physics. Cosmetic swaps must not change rigid bodies, collider shapes, masses, wheel radius, wheelbase, steering, acceleration, lift travel, pressure relief, cargo channels, or the camera. No gameplay stats, equipment powers, real grabbing claws, rocket propulsion, alternate locomotion, objectives, unlocks, currency, accounts, backend, multiplayer, or user-uploaded assets.
 
-The workshop is a module of the one-level desktop demo, not an engine or level editor. All parts are available immediately. Use original stylized geometry or documented assets whose licenses permit public distribution and commercial handoff. Avoid branded characters, logos and third-party toy likenesses.
+The workshop is a module of the one-level responsive browser demo, not an engine or level editor. All parts are available immediately. Use original stylized geometry or documented assets whose licenses permit public distribution and commercial handoff. Avoid branded characters, logos and third-party toy likenesses.
 
 ## 2. Feature register
 
@@ -29,7 +29,7 @@ The workshop is a module of the one-level desktop demo, not an engine or level e
 
 ## 3. Screen and player workflow
 
-A desktop workshop styled as a construction-toy robotics bench: prominent live 3D model on a rotating pedestal, uncluttered controls, bright accent colors, rounded geometry and friendly part names. Use a five-tab category rail (Wheels, Forks, Cabin, Body, Rear), three visual option cards for the selected category, obvious selected state, Reset build, and a prominent Play button. Prefer large readable targets and simple labels. A compact summary may show the five chosen names; no statistics or scores.
+A responsive workshop styled as a construction-toy robotics bench: prominent live 3D model on a rotating pedestal, uncluttered controls, bright accent colors, rounded geometry and friendly part names. Use a five-tab category rail (Wheels, Forks, Cabin, Body, Rear), three visual option cards for the selected category, obvious selected state, Reset build, and a prominent Play button. Prefer large readable targets and simple labels. A compact summary may show the five chosen names; no statistics or scores.
 
 The preview supports pointer drag or explicit rotation controls with a reset-view action. It renders the exact shared asset components used in the warehouse, not a separately modeled imitation. The preview does not initialize Rapier or accept warehouse driving inputs. Use representative thumbnails or mini illustrations; do not create a separate continuously running WebGL canvas for every option. Provide keyboard-operable controls, visible focus, accessible selected states, and a readable fallback for renderer failure.
 
@@ -200,7 +200,7 @@ Acceptance:
 
 ## 8. Delivery sequence and test evidence
 
-D01–D06 (owner-accepted gameplay) -> C01 -> C02 -> C03 -> C04 -> C05 -> C06 -> D07 environment and asset finishing -> D08 lighting/rendering polish -> D09 deployment and formal acceptance.
+D01–D06 (owner-accepted gameplay) -> C01–C05 (owner-accepted workshop) -> M01–M04 phone/tablet support -> C06 customization regression and acceptance -> D07 environment and asset finishing -> D08 lighting/rendering polish -> D09 deployment and formal acceptance.
 
 The previous central green run [47633939746](https://github.com/vjurcutiu/fl-validator/actions/runs/47633939746) passed 82 tests and build before pressure-relief and camera-buffer follow-ups. The owner has accepted the resulting gameplay experience, but exact current-commit automated evidence is outstanding. Do not mark the new module implemented or accepted merely because this plan exists.
 

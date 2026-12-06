@@ -3,10 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import { OrthographicCamera, Vector3 } from 'three';
 import { sceneConfig } from './config';
 import {
-  advanceRotation, boundsCorners, cameraPosition, fitOrthographicZoom,
-  isRotating, normalizeTurn, requestTurn,
+  boundsCorners, cameraPosition, fitOrthographicZoom,
+  isRotating, normalizeTurn,
 } from './cameraMath';
-import type { RotationState, TurnDirection } from './cameraMath';
+import type { TurnDirection } from './cameraMath';
+import type { CameraTurnSignal } from './cameraTurnSignal';
 import type { SceneResetSignal } from './resetSignal';
 
 const { bounds, cameraRig } = sceneConfig;
@@ -16,9 +17,8 @@ function setData(canvas: HTMLCanvasElement, name: string, value: string) {
   if (canvas.dataset[name] !== value) canvas.dataset[name] = value;
 }
 
-export function CameraController({ reset }: { reset: SceneResetSignal }) {
+export function CameraController({ reset, turns }: { reset: SceneResetSignal; turns: CameraTurnSignal }) {
   const observedReset = useRef(reset.generation);
-  const rotation = useRef<RotationState>({ current: 0, target: 0 });
   const point = useRef(new Vector3());
 
   useEffect(() => {
@@ -30,22 +30,21 @@ export function CameraController({ reset }: { reset: SceneResetSignal }) {
         (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
 
       event.preventDefault();
-      rotation.current = requestTurn(rotation.current, direction);
+      turns.request(direction);
     }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [turns]);
 
   useFrame(({ camera, size, gl }, delta) => {
     if (!(camera instanceof OrthographicCamera)) return;
 
     if (observedReset.current !== reset.generation) {
-      rotation.current = { current: 0, target: 0 };
+      turns.reset();
       observedReset.current = reset.generation;
     }
-    const state = advanceRotation(rotation.current, delta);
-    rotation.current = state;
+    const state = turns.advance(delta);
     const position = cameraPosition(state.current, cameraRig);
     camera.position.set(...position);
     camera.lookAt(...cameraRig.target);
@@ -67,6 +66,7 @@ export function CameraController({ reset }: { reset: SceneResetSignal }) {
     // Lightweight DOM signals for browser tests; no debug panel or gameplay UI.
     const moving = isRotating(state);
     const canvas = gl.domElement;
+    setData(canvas, 'cameraViewport', width + 'x' + height);
     setData(canvas, 'cameraResetEpoch', String(observedReset.current));
     setData(canvas, 'cameraMoving', String(moving));
     if (!moving) {

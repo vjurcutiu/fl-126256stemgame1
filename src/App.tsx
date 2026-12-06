@@ -8,31 +8,45 @@ import { WorkshopScreen } from './workshop/WorkshopScreen';
 import { DEFAULT_BUILD, sanitizeBuild, selectAsset } from './vehicle/assets/catalog';
 import { loadBuild, saveBuild } from './vehicle/assets/storage';
 import type { ForkliftBuildV1, ForkliftSlot } from './vehicle/assets/catalog';
+import { useSceneReset } from './scene/reset';
+import { CameraTurnSignal } from './scene/cameraTurnSignal';
+import { useTouchInput } from './touch/useTouchInput';
+import { TouchToolbar, TouchDrivingControls } from './touch/TouchControls';
 import './workshop/workshop.css';
+import './touch/touch.css';
 
 function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
   const [ready, setReady] = useState(false);
   const markReady = useCallback(() => setReady(true), []);
+  const reset = useSceneReset();
+  const [camera] = useState(() => new CameraTurnSignal());
+  const touch = useTouchInput();
+  const markFailed = useCallback(() => { touch.input.clear(); setReady(false); }, [touch.input]);
 
   return (
     <main
-      className="warehouse"
+      className={'warehouse' + (touch.enabled ? ' is-touch' : '')}
       aria-label="STEM warehouse demo"
       data-testid="warehouse"
       data-scene-ready={ready}
     >
-      <RenderBoundary>
-        <Canvas
-          orthographic
-          camera={sceneConfig.camera}
-          dpr={[1, 1.5]}
-          frameloop="always"
-          fallback={<RenderError />}
-        >
-          <WarehouseScene onReady={markReady} build={build} />
-        </Canvas>
-      </RenderBoundary>
-      <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>
+      {touch.enabled && <TouchToolbar input={touch.input} camera={camera} reset={reset} ready={ready} />}
+      <div className="warehouse-stage">
+        <RenderBoundary onFailure={markFailed}>
+          <Canvas
+            orthographic
+            camera={sceneConfig.camera}
+            dpr={touch.enabled ? [1, 1.25] : [1, 1.5]}
+            frameloop="always"
+            fallback={<RenderError />}
+          >
+            <WarehouseScene onReady={markReady} build={build} reset={reset} camera={camera} touch={touch.input} />
+          </Canvas>
+        </RenderBoundary>
+      </div>
+      {touch.enabled
+        ? <TouchDrivingControls input={touch.input} ready={ready} />
+        : <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>}
     </main>
   );
 }

@@ -11,7 +11,7 @@ export function useDrivingInput() {
     const clear = () => held.current.clear();
 
     function keydown(event: KeyboardEvent) {
-      if (!isVehicleKey(event.code)) return;
+      if (!isVehicleKey(event.code) || event.defaultPrevented) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
       if (event.target instanceof HTMLElement &&
         (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;

@@ -1,0 +1,143 @@
+
+/* Touch gameplay controls reserve real space; no overlay on cargo. */
+.warehouse.is-touch {
+  --touch-ink:#213b47;
+  --touch-paper:#f6faf3;
+  --touch-border:#b4c6c6;
+  --touch-press:#ffcf6a;
+  height:100%;
+  height:100dvh;
+  display:grid;
+  grid-template-areas:"toolbar toolbar" "stage stage" "drive lift";
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:5px 8px;
+  padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  background:#dce8f0;
+  color:var(--touch-ink);
+  overscroll-behavior:none;
+}
+.is-touch .warehouse-stage { grid-area:stage; overflow:hidden; min-height:0; border-radius:12px; }
+.touch-toolbar {
+  grid-area:toolbar; display:flex; align-items:center; justify-content:space-between; gap:5px;
+  background:#f6faf3; border:1px solid var(--touch-border); border-radius:11px; padding:4px;
+}
+.touch-toolbar a,.touch-toolbar button,.touch-hold,.touch-precision {
+  display:flex; align-items:center; justify-content:center;
+  font:inherit; font-weight:800; color:var(--touch-ink);
+  border:1px solid var(--touch-border); border-radius:10px;
+  background:#f6faf3; min-height:44px;
+  touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.touch-toolbar a { padding:0 10px; text-decoration:none; font-size:12px; }
+.touch-toolbar button { min-width:44px; cursor:pointer; padding:0 9px; }
+.touch-camera-buttons { display:flex; gap:5px; }
+.touch-camera-buttons button { font-size:26px; }
+.touch-reset { font-size:12px!important; }
+.touch-drive,.touch-lift {
+  min-width:0; display:flex; flex-direction:column; justify-content:center; gap:5px;
+  background:#e9f0ed; border:1px solid var(--touch-border); border-radius:12px; padding:7px;
+}
+.touch-drive { grid-area:drive; }
+.touch-lift { grid-area:lift; }
+.touch-section-label { font-size:10px; letter-spacing:.12em; font-weight:800; text-align:center; color:#4e6870; }
+.touch-dpad {
+  display:grid; grid-template-areas:"forward-left forward forward-right" "left brake right" "reverse-left reverse reverse-right";
+  grid-template-columns:repeat(3,minmax(44px,1fr)); gap:4px;
+}
+.touch-forward-left { grid-area:forward-left; }
+.touch-forward-right { grid-area:forward-right; }
+.touch-reverse-left { grid-area:reverse-left; }
+.touch-reverse-right { grid-area:reverse-right; }
+.touch-forward { grid-area:forward; }
+.touch-left { grid-area:left; }
+.touch-right { grid-area:right; }
+.touch-reverse { grid-area:reverse; }
+.touch-brake { grid-area:brake; background:#e2cbc0!important; }
+.touch-hold {
+  cursor:pointer; touch-action:none; flex-direction:column; gap:2px; padding:3px;
+  min-width:0; min-height:44px; height:clamp(44px,7dvh,66px);
+  box-shadow:0 2px 0 #afc0c0;
+}
+.touch-glyph { font-size:25px; line-height:1; }
+.touch-caption { font-size:11px; line-height:1.05; }
+.touch-fork-buttons { display:grid; grid-template-columns:repeat(2,minmax(44px,1fr)); gap:5px; }
+.touch-fork-buttons .touch-hold { height:clamp(62px,12dvh,100px); }
+.touch-precision { font-size:12px; gap:5px; cursor:pointer; padding:6px; min-width:0; }
+.touch-hold[aria-pressed="true"],.touch-precision[aria-pressed="true"] { background:var(--touch-press)!important; border-color:#936b27; box-shadow:inset 0 2px 3px #75531e35; }
+.touch-toolbar button:active { background:var(--touch-press); }
+.touch-toolbar button:disabled,.touch-hold:disabled,.touch-precision:disabled { opacity:.5; cursor:default; }
+.touch-toolbar :focus-visible,.touch-drive :focus-visible,.touch-lift :focus-visible { outline:3px solid #13778a; outline-offset:2px; }
+@media (orientation:landscape) and (min-width:560px) {
+  .warehouse.is-touch {
+    grid-template-areas:"toolbar toolbar toolbar" "drive stage lift";
+    grid-template-columns:minmax(156px,19vw) minmax(0,1fr) minmax(104px,15vw);
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  .touch-drive,.touch-lift { align-self:center; padding:5px; }
+  .touch-fork-buttons { grid-template-columns:1fr; }
+  .touch-fork-buttons .touch-hold { height:clamp(44px,15dvh,80px); }
+}
+@media (orientation:landscape) and (max-height:360px) {
+  .touch-drive,.touch-lift { gap:3px; padding:4px; }
+  .touch-section-label { font-size:9px; }
+  .touch-dpad { gap:3px; }
+  .touch-toolbar { padding:2px; }
+}
+@media (any-pointer:coarse),(max-width:700px) {
+  .workshop {
+    height:100%;
+    height:100dvh;
+    padding-top:max(12px,env(safe-area-inset-top));
+    padding-right:max(12px,env(safe-area-inset-right));
+    padding-bottom:max(15px,env(safe-area-inset-bottom));
+    padding-left:max(12px,env(safe-area-inset-left));
+    overscroll-behavior-y:contain;
+  }
+  .workshop-header-link,.workshop-viewbar button,.workshop-reset-build,.workshop-presets button { min-height:44px; }
+  .workshop-header-link { display:flex; align-items:center; gap:5px; }
+  .workshop-icon-button { flex-basis:44px; }
+  .workshop-tabs button { min-height:55px; }
+  .workshop-preview .workshop-canvas { touch-action:pan-y; }
+  .workshop-option { min-height:70px; }
+}
+@media (max-width:700px) {
+  .workshop-header { gap:8px; }
+  .workshop-brand { gap:8px; }
+  .workshop-brand-mark { width:36px; height:36px; font-size:22px; }
+  .workshop-brand-name { font-size:16px; }
+  .workshop-brand-label { font-size:9px; }
+  .workshop-header-link { font-size:11px; padding:7px 8px; }
+  .workshop-heading h1 { font-size:clamp(26px,7vw,34px); }
+  .workshop-heading p { font-size:12px; }
+  .workshop-grid { gap:12px; }
+  .workshop-preview { min-height:0; border-radius:15px; }
+  .workshop-canvas { flex:0 0 auto; height:clamp(208px,32dvh,340px); min-height:208px; }
+  .workshop-viewbar { gap:5px; padding:7px; }
+  .workshop-viewbar > div { min-width:85px; }
+  .workshop-viewbar strong { font-size:12px; }
+  .workshop-viewbar > div span { font-size:10px; }
+  .workshop-text-button,.workshop-lift-demo { padding:7px 9px; }
+  .workshop-build-summary { grid-template-columns:repeat(5,minmax(0,1fr)); padding:9px 5px; gap:0; }
+  .workshop-build-summary > div { padding:0 4px; }
+  .workshop-build-summary > div:nth-child(4) { border-left:1px solid var(--line); }
+  .workshop-build-summary dt { font-size:9px; }
+  .workshop-build-summary dd { font-size:10px; line-height:1.15; }
+  .workshop-panel { border-radius:15px; }
+  .workshop-option-art { flex-basis:56px; }
+  .workshop-option-art svg { width:53px; }
+  .workshop-option-text strong { font-size:13px; }
+  .workshop-option-status { font-size:9px; }
+  .workshop-footer { font-size:9px; }
+}
+@media (max-width:700px) and (orientation:portrait) and (min-height:720px) {
+  .workshop-preview { position:sticky; top:0; z-index:3; }
+}
+@media (max-width:360px) {
+  .workshop-option { padding:7px; gap:7px; }
+  .workshop-presets button { padding:7px 5px; gap:4px; }
+  .workshop-preset-dot { flex-basis:9px; width:9px; height:9px; }
+  .touch-drive,.touch-lift { padding:4px; }
+  .touch-dpad { gap:3px; }
+}

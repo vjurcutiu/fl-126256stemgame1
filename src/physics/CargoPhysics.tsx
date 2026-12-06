@@ -10,6 +10,7 @@ import { driveInputFromKeys } from '../vehicle/drive';
 import { useDrivingInput } from '../vehicle/useDrivingInput';
 import { PhysicsRuntime } from './runtime';
 import type { SceneResetSignal } from '../scene/resetSignal';
+import type { TouchInput } from '../touch/TouchInput';
 import type { ForkliftBuildV1 } from '../vehicle/assets/catalog';
 import { mountedBuildSignature } from '../vehicle/assets/mountedBuild';
 
@@ -20,7 +21,7 @@ function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   mesh.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
 }
 
-export function CargoPhysics({ onReady, reset, build }: { onReady: () => void; reset: SceneResetSignal; build: ForkliftBuildV1 }) {
+export function CargoPhysics({ onReady, reset, build, touch }: { onReady: () => void; reset: SceneResetSignal; build: ForkliftBuildV1; touch: TouchInput }) {
   const observedReset = useRef(reset.generation);
   const runtime = useRef<PhysicsRuntime | null>(null);
   const meshes = useRef(new Map<string, Group>());
@@ -66,6 +67,7 @@ export function CargoPhysics({ onReady, reset, build }: { onReady: () => void; r
     function applyReset() {
       if (!active) return;
       heldKeys.current.clear();
+      touch.clear();
       active.reset();
       observedReset.current = reset.generation;
     }
@@ -78,8 +80,9 @@ export function CargoPhysics({ onReady, reset, build }: { onReady: () => void; r
         reset.request(before);
         applyReset();
       } else {
-        active.setDriveInput(driveInputFromKeys(heldKeys.current));
-        active.setLiftInput(liftInputFromKeys(heldKeys.current));
+        const combined = touch.combined(heldKeys.current);
+        active.setDriveInput(driveInputFromKeys(combined));
+        active.setLiftInput(liftInputFromKeys(combined));
         active.advanceFrame(delta);
         const after = active.recoveryReason();
         if (after) {
@@ -88,8 +91,9 @@ export function CargoPhysics({ onReady, reset, build }: { onReady: () => void; r
         }
       }
     }
-    const input = driveInputFromKeys(heldKeys.current);
-    const liftInput = liftInputFromKeys(heldKeys.current);
+    const combined = touch.combined(heldKeys.current);
+    const input = driveInputFromKeys(combined);
+    const liftInput = liftInputFromKeys(combined);
 
     for (const cargo of warehouseLayout.cargo) {
       const mesh = meshes.current.get(cargo.id);

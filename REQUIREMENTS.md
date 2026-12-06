@@ -1,7 +1,7 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D06 gameplay implementation accepted by the owner after hands-on play on 2026-12-06. The last confirmed central green run passed build, 40/40 unit, 32/32 simulation and 10/10 browser tests, before the final pressure-relief and camera-input refinements. A fresh regression of the latest gameplay revision remains outstanding; owner approval to proceed is not formal release acceptance. The owner has expanded the demo scope to a five-slot visual customization workshop (C01–C06). See [customization requirements and batches](docs/customization-requirements.md). D07–D09 remain planned.
-Scope: pre-contract, single-level desktop browser demonstration with a visual asset customization workshop, not the finished client product.
+Status: D01–D06 gameplay and C01–C05 workshop implementation accepted by the owner after hands-on play on 2026-12-06. The last confirmed central green run passed build, 40/40 unit, 32/32 simulation and 10/10 browser tests, before the final pressure-relief and camera-input refinements. Fresh regression of the latest revision remains outstanding; owner approval to proceed is not formal release acceptance. The owner has extended the demo to phone and tablet browser play. M01–M03 touch input, responsive layout and integration are implemented; [mobile requirements and device acceptance](docs/mobile-requirements.md) remain open for M04 actual-device validation. C06 and D07–D09 remain open.
+Scope: pre-contract, single-level responsive desktop, tablet and phone browser demonstration with a visual asset customization workshop, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
 
@@ -9,7 +9,7 @@ Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blo
 
 Let the visitor assemble a playful forklift in a dedicated workshop using five independently swappable visual asset groups, then drive that exact build in one polished, stylized 3D warehouse. Demonstrate enjoyable driving, functional lifting, physical cargo handling and stacking, and an isometric camera that rotates between four angles. Preserve a direct-to-warehouse entry for regression tests and visitors who want to skip customization. There are no objectives or formal game modes. The workshop and single playable scene are the entire demo.
 
-The original client brief also discusses short educational mini-games, possible free play, and tablet/kiosk use. Those product requirements are not being delivered or claimed as accepted by this desktop technical demo.
+The original client brief also discusses short educational mini-games, possible free play, and tablet/kiosk use. The owner has approved responsive phone/tablet browser play, including touch controls for the same single warehouse. Other educational mini-games, formal free play and kiosk-specific product requirements are not being delivered or claimed as accepted.
 
 ## Feature register
 
@@ -29,6 +29,8 @@ The original client brief also discusses short educational mini-games, possible 
 | F12 | Keyboard controls | Drive, steer, operate forks, rotate the camera and reset the level. |
 | F13 | Level reset | Restore the scene, vehicle, cargo and camera to their initial state while preserving the selected appearance. |
 | F14 | Customization workshop | Five swappable visual asset groups, shared live 3D preview, local build persistence and gameplay handoff; see C-F01–C-F10 in the [module requirements](docs/customization-requirements.md). |
+| F15 | Touch gameplay | Hold-based and diagonal driving, brake, raise/lower forks, precision toggle, camera and level reset. Supports concurrent touch and keyboard ownership. |
+| F16 | Responsive device layouts | Phone/tablet portrait and landscape workshop/gameplay, reserved control areas, safe-area handling and adaptive scene framing. |
 
 ## Technical direction
 
@@ -43,7 +45,7 @@ The original client brief also discusses short educational mini-games, possible 
 
 ## Implementation batches
 
-Complete D01–D06 first; the owner has accepted the current gameplay module for continued development. Next implement C01–C06 in [customization requirements](docs/customization-requirements.md), then complete D07–D09. Run the latest gameplay baseline before integrating the visual model refactor and retain the existing regression suite throughout. Test IDs below are planned acceptance checks, not claims that tests already exist or pass.
+D01–D06 and C01–C05 were accepted hands-on for continued development. The owner requested mobile/tablet support next (M01–M04), then the outstanding C06 module acceptance and final D07–D09. Run the original and new regression suites before release; test IDs below are acceptance checks, not claims of passing results.
 
 ### D01 — Project initialization and rendering foundation
 
@@ -154,11 +156,15 @@ Acceptance checks:
 
 ### Customization module — C01–C06
 
-The owner-approved next development module is documented in [customization requirements and batches](docs/customization-requirements.md). C01–C05 workshop, shared visual assembly, complete asset pack, persistence, gameplay integration and workshop polish are implemented; see [C05 status](docs/C05-status.md). It adds 15 original or properly licensed visual assets across five slots (243 possible builds), a workshop preview, persistence and gameplay handoff. This explicitly supersedes the earlier exclusion of player-facing customization. C01–C06 precede final D07–D09 art, lighting and deployment.
+The owner-approved next development module is documented in [customization requirements and batches](docs/customization-requirements.md). C01–C05 workshop, shared visual assembly, complete asset pack, persistence, gameplay integration and workshop polish are implemented; see [C05 status](docs/C05-status.md). It adds 15 original or properly licensed visual assets across five slots (243 possible builds), a workshop preview, persistence and gameplay handoff. This explicitly supersedes the earlier exclusion of player-facing customization. C01–C06 and M01–M04 precede final D07–D09 art, lighting and deployment.
+
+### Mobile and tablet module — M01–M04
+
+[Requirements, implementation status and device acceptance](docs/mobile-requirements.md). M01–M03 add responsive touch controls, adaptive phone/tablet workshop layouts and browser integration tests. M04 actual-device acceptance and full regression remain pending. No new game modes, levels or physics changes.
 
 ### D07 — High-quality forklift and warehouse assets
 
-**Testing complexity: Moderate (physics regression is mandatory).** Depends on D06 and C06. Features: F01, F02, F06, F07, F14.
+**Testing complexity: Moderate (physics regression is mandatory).** Depends on D06, C06 and M04. Features: F01, F02, F06, F07, F14–F16.
 
 - [ ] Finish one cohesive warehouse, shelving, pallet and crate asset set and refine the existing C03 forklift asset pack as needed without duplicating its implementation.
 - [ ] Use stylized, commercially presentable 3D geometry with sufficient detail to communicate the showroom concept.
@@ -180,17 +186,17 @@ Acceptance checks:
 - [ ] Ensure vehicle, forks, cargo and surrounding obstacles are easily distinguishable.
 - [ ] Polish camera transitions and animations without compromising input or physics.
 - [ ] Add at most a minimal unobtrusive keyboard-control legend and a workshop return control; no unrelated menus or gameplay HUD.
-- [ ] Tune rendering performance for desktop browsers.
+- [ ] Tune rendering performance for representative desktop and mobile browsers.
 
 Acceptance checks:
 - D08-T01 (visual): capture screenshots at all four camera orientations and inspect for clipping, shadow artifacts and visual readability.
-- D08-T02 (browser): measure frame rate and frame times during driving and cargo stacking on a representative desktop; record device/browser and results.
+- D08-T02 (browser): measure frame rate and frame times during driving and cargo stacking on representative desktop, phone and tablet browsers; record device/browser and results.
 - D08-T03 (exploratory): assess overall visual quality and playability.
 - D08-T04 (regression): confirm that lighting and animation changes do not break physics or controls.
 
 ### D09 — Deployment and acceptance testing
 
-**Testing complexity: Moderate for deployment; cumulative high-risk gameplay validation.** Depends on D01–D08 and C01–C06. Features: F01–F14.
+**Testing complexity: Moderate for deployment; cumulative high-risk gameplay validation.** Depends on D01–D08, C01–C06 and M01–M04. Features: F01–F16.
 
 - [ ] Prepare documented, portable static frontend production deployment; Docker/Caddy configuration if needed for the established hosting workflow.
 - [ ] Keep client-portable production configuration independent from the optional portfolio deployment overlay.
@@ -200,10 +206,10 @@ Acceptance checks:
 
 Acceptance checks:
 - D09-T01 (build/deployment): portable production build serves the complete scene and assets.
-- D09-T02 (live smoke): public URL loads the workshop over HTTPS; Play and the direct gameplay URL load the warehouse; keyboard controls, reset and camera rotation work.
+- D09-T02 (live smoke): public URL loads the workshop over HTTPS; Play and the direct gameplay URL load the warehouse; keyboard and touch controls, reset and camera rotation work on their supported devices.
 - D09-T03 (live E2E): assemble a non-default build, enter the warehouse, verify the selected visual parts, then drive, lift, carry, place and stack cargo; reset and return to the workshop without losing the build.
 - D09-T04 (validation): complete applicable automated suites and exploratory review, document failures and do not claim unverified acceptance.
-- D09-T05 (review): verify excluded features remain excluded and the demo is accurately described as a desktop technical preview.
+- D09-T05 (review): verify excluded features remain excluded and the demo is accurately described as a responsive browser technical preview, with device/browser acceptance limited to actual tested results.
 
 ## Testing strategy
 
@@ -214,7 +220,7 @@ Acceptance checks:
 | Integration | Real browser keyboard sequences, scene lifecycle and synchronization of physics and rendering. |
 | Visual | Screenshots from all four camera orientations; model alignment, lighting and readability. |
 | Exploratory | Codex/Playwright and human playtesting of driving, lifting, stacking and handling quality. |
-| Performance | Recorded frame times, memory behavior and continuous-play stability on a representative desktop. |
+| Performance | Recorded frame times, memory behavior and continuous-play stability on representative desktop and mobile devices. |
 
 Use behavioral invariants and documented numeric tolerances for physics assertions rather than exact floating-point coordinate equality. Capture initial scene state and scripted inputs so failures can be reproduced. Establish concrete physics tolerances and performance targets against the implemented blockout and record them in the tests; do not claim a target has been met without evidence.
 
@@ -226,10 +232,10 @@ The fl-prod formal fl-validator run remains at the end of development. Increment
 - Menus and welcome screens beyond the approved customization workshop and its play/return navigation; staff dashboards, player accounts, analytics or databases.
 - Physics-changing parts, additional customization slots or arbitrary asset import, general-purpose asset interchangeability frameworks, general game engine/SDK or level editor.
 - Developer playground or physics inspector UI (headless test fixtures are allowed).
-- Tablet/touchscreen and kiosk-specific compatibility; desktop keyboard only for this demo.
+- Kiosk-specific device management, native Android/iOS applications, app store packaging, and universal device compatibility claims beyond the tested responsive browser demo.
 - Audio system, multiplayer, backend or external integrations.
-- Full client-product acceptance: tablet/kiosk support, educational objectives and other product requirements can be scoped after feedback.
+- Full client-product acceptance: kiosk deployment, educational objectives and other product requirements can be scoped after feedback.
 
 ## Demo readiness
 
-A desktop visitor can open the URL, customize a forklift using five groups of three assets, inspect it in a live 3D preview, enter a polished warehouse with the chosen build (or skip directly to gameplay), drive, rotate the camera between four angles, lift and move cargo, build physical stacks, reset the scene and return to the workshop with the build retained. Core workflows must pass the applicable tests and be playtested before release. No unimplemented product features are advertised.
+A desktop, phone or tablet visitor can open the URL, customize a forklift using five groups of three assets, inspect it in a live 3D preview, enter a polished warehouse with the chosen build (or skip directly to gameplay), drive, rotate the camera between four angles, lift and move cargo, build physical stacks, reset the scene and return to the workshop with the build retained. Core workflows must pass the applicable tests and be playtested before release. No unimplemented product features are advertised.

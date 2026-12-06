@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D06 gameplay and C01–C05 workshop implementation accepted by the owner after hands-on play on 2026-12-06. The last confirmed central green run passed build, 40/40 unit, 32/32 simulation and 10/10 browser tests, before the final pressure-relief and camera-input refinements. Fresh regression of the latest revision remains outstanding; owner approval to proceed is not formal release acceptance. The owner has extended the demo to phone and tablet browser play. M01–M03 touch input, responsive layout and integration, plus M05 analog thumbstick, are implemented; [mobile requirements and device acceptance](docs/mobile-requirements.md) remain open for M04 actual-device validation. C06, M04 and D07–D09 remain open. On 2026-12-06 the owner approved the expanded [camera, lighting and environment plan](docs/graphics-requirements.md), excluding additional forklift asset refinement (already done in Codex). G01 camera architecture and G02 camera refinement are implemented; subsequent graphics batches and validation remain outstanding.
+Status: D01–D06 gameplay and C01–C05 workshop implementation accepted by the owner after hands-on play on 2026-12-06. The last confirmed central green run passed build, 40/40 unit, 32/32 simulation and 10/10 browser tests, before the final pressure-relief and camera-input refinements. Fresh regression of the latest revision remains outstanding; owner approval to proceed is not formal release acceptance. The owner has extended the demo to phone and tablet browser play. M01–M03 touch input, responsive layout and integration, plus M05 analog thumbstick, are implemented; [mobile requirements and device acceptance](docs/mobile-requirements.md) remain open for M04 actual-device validation. C06, M04 and D07–D09 remain open. On 2026-12-06 the owner approved the expanded [camera, lighting and environment plan](docs/graphics-requirements.md), excluding additional forklift asset refinement (already done in Codex). G01 camera architecture, G02 camera refinement and G03 warehouse environmental art are implemented; subsequent graphics batches and validation remain outstanding.
 Scope: pre-contract, single-level responsive desktop, tablet and phone browser demonstration with a visual asset customization workshop, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
@@ -166,13 +166,13 @@ The [customization module](docs/customization-requirements.md) includes the work
 
 ### Expanded graphics — G01–G08 (G06 excluded)
 
-[Graphics requirements, features and acceptance](docs/graphics-requirements.md). G01–G02 implement live camera switching, camera-only obstruction handling and lift-aware driver framing. G03–G05 and G07–G08 remain planned. Preserve the current Codex-refined forklift model/asset catalog; G06 is not an implementation batch for this work.
+[Graphics requirements, features and acceptance](docs/graphics-requirements.md). G01–G03 implement live camera switching, camera-only obstruction handling, lift-aware driver framing and view-aware industrial warehouse artwork. G04–G05 and G07–G08 remain planned. Preserve the current Codex-refined forklift model/asset catalog; G06 is not an implementation batch for this work.
 
 ### D07 — High-quality warehouse assets
 
 **Testing complexity: Moderate (physics regression is mandatory).** Depends on D06, C06 and M04. Features: F01, F02, F06, F07, F14–F16.
 
-- [ ] Finish one cohesive warehouse, shelving, pallet and crate asset set through G03; preserve the owner-reported Codex-refined forklift asset pack. No additional forklift asset refinement.
+- [x] Implement the cohesive warehouse, shelving, pallet and crate visual set through G03; preserve the owner-reported Codex-refined forklift asset pack. No additional forklift asset refinement. Visual review and regression remain pending.
 - [ ] Use stylized, commercially presentable 3D geometry with sufficient detail to communicate the showroom concept.
 - [ ] Refine environmental details; verify existing wheel and fork animations without replacing the forklift assets.
 - [ ] Keep visual dimensions aligned with the established physics geometry. Record third-party asset licenses where applicable.

@@ -13,6 +13,8 @@ import type { SceneResetSignal } from '../scene/resetSignal';
 import type { TouchInput } from '../touch/TouchInput';
 import type { ForkliftBuildV1 } from '../vehicle/assets/catalog';
 import { mountedBuildSignature } from '../vehicle/assets/mountedBuild';
+import { CargoSurface } from '../scene/WarehouseEnvironment';
+import type { WarehouseTextures } from '../scene/warehouseTextures';
 
 function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   const position = body.translation();
@@ -21,11 +23,12 @@ function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   mesh.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
 }
 
-export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot, carriageRoot, cargoRoots }: {
+export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot, carriageRoot, cargoRoots, textures }: {
   onReady: () => void; reset: SceneResetSignal; build: ForkliftBuildV1; touch: TouchInput;
   vehicleRoot: RefObject<Group | null>;
   carriageRoot: RefObject<Group | null>;
   cargoRoots: RefObject<Map<string, Group>>;
+  textures: WarehouseTextures;
 }) {
   const observedReset = useRef(reset.generation);
   const runtime = useRef<PhysicsRuntime | null>(null);
@@ -103,6 +106,8 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot, carria
     }
 
     const canvas = gl.domElement;
+    const artCargoParts = String([...cargoRoots.current.values()].reduce((count, root) => count + root.children.length, 0));
+    if (canvas.dataset.artCargoParts !== artCargoParts) canvas.dataset.artCargoParts = artCargoParts;
     canvas.dataset.resetEpoch = String(observedReset.current);
     canvas.dataset.resetReason = reset.reason;
     const vehicle = active.vehicle;
@@ -178,12 +183,7 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot, carria
             else cargoRoots.current.delete(cargo.id);
           }}
         >
-          {cargoParts(cargo).map((part) => (
-            <mesh key={part.id} position={part.position}>
-              <boxGeometry args={part.size} />
-              <meshStandardMaterial color={part.color} roughness={0.85} />
-            </mesh>
-          ))}
+          {cargoParts(cargo).map((part) => <CargoSurface key={part.id} part={part} textures={textures} />)}
         </group>
       ))}
       <group ref={vehicleRoot} position={forkliftConfig.spawn}>

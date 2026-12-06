@@ -10,7 +10,8 @@ import { applyDriverCutaway } from './driverCutaway';
 import { sceneConfig } from './config';
 import type { Vec3 } from './config';
 import { CAMERA_CLEARANCE, solveChaseCamera } from './cameraObstacles';
-import { cameraRoom, cameraObstacles } from './warehouseCameraObstacles';
+import { cameraRoom, cameraObstacles, overheadCameraBoxes } from './warehouseCameraObstacles';
+import { architectureVisibility } from './warehouseArt';
 import { forkMounts } from '../vehicle/assets/mounts';
 import {
   boundsCorners, cameraPosition, fitOrthographicZoom,
@@ -27,11 +28,13 @@ function setData(canvas: HTMLCanvasElement, name: string, value: string) {
   if (canvas.dataset[name] !== value) canvas.dataset[name] = value;
 }
 
-export function CameraController({ reset, turns, mode, vehicle, carriage, cargoRoots }: {
+export function CameraController({ reset, turns, mode, vehicle, carriage, cargoRoots, walls, overhead }: {
   reset: SceneResetSignal; turns: CameraTurnSignal; mode: CameraMode;
   vehicle: RefObject<Group | null>;
   carriage: RefObject<Group | null>;
   cargoRoots: RefObject<Map<string, Group>>;
+  walls: RefObject<Group | null>;
+  overhead: RefObject<Group | null>;
 }) {
   const observedReset = useRef(reset.generation);
   const get = useThree((state) => state.get);
@@ -90,6 +93,14 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
     previousMode.current = activeMode;
     previousVehicle.current = vehicleRoot;
 
+    function syncArchitecture(eyeY: number, clearance = CAMERA_CLEARANCE) {
+      const visibility = architectureVisibility(activeMode, eyeY, clearance);
+      if (walls.current) walls.current.visible = visibility.walls;
+      if (overhead.current) overhead.current.visible = visibility.overhead;
+      setData(canvas, 'artArchitecture', walls.current?.visible ? 'interior' : 'cutaway');
+      setData(canvas, 'artOverhead', overhead.current?.visible ? 'visible' : 'hidden');
+    }
+
     if (activeMode !== 'isometric' && vehicleRoot) {
       const position = vehicleRoot.position;
       const lift = carriage.current ? carriage.current.position.y - position.y : 0;
@@ -112,9 +123,18 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
         // On very wide screens this may exceed the base safety margin.
         const nearHalfHeight = perspective.near * Math.tan(perspective.fov * Math.PI / 360);
         const margin = Math.max(CAMERA_CLEARANCE, Math.hypot(nearHalfHeight * aspect, nearHalfHeight, perspective.near) + 0.03);
-        const solved = solveChaseCamera(rig.anchor, rig.eye, previous, chaseAlpha(delta, snap),
-          cameraRoom, cameraObstacles(cargoRoots.current), margin);
+        const obstacles = cameraObstacles(cargoRoots.current);
+        const alpha = chaseAlpha(delta, snap);
+        const openRoof = solveChaseCamera(rig.anchor, rig.eye, previous, alpha, cameraRoom, obstacles, margin);
+        // If a raised cargo stack pushes the eye toward the ceiling,
+        // cut the overhead group away instead of trapping the camera
+        // inside a decorative roof. Otherwise register its real bounds.
+        const roofVisible = architectureVisibility(activeMode, openRoof.eye[1], margin).overhead;
+        const solved = roofVisible
+          ? solveChaseCamera(rig.anchor, rig.eye, previous, alpha, cameraRoom, [...obstacles, ...overheadCameraBoxes], margin)
+          : openRoof;
         perspective.position.set(...solved.eye);
+        syncArchitecture(solved.eye[1], margin);
         moving = solved.recovering;
         setData(canvas, 'cameraBoomFraction', solved.desiredFraction.toFixed(5));
         setData(canvas, 'cameraObstruction', solved.obstruction ?? 'none');
@@ -125,6 +145,7 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
         // Driver eye stays rigidly attached to the vehicle. Do not apply
         // chase smoothing or obstruction retraction inside the cab.
         perspective.position.set(...rig.eye);
+        syncArchitecture(rig.eye[1]);
         delete canvas.dataset.cameraBoomFraction;
         delete canvas.dataset.cameraObstruction;
         delete canvas.dataset.cameraClear;
@@ -160,6 +181,7 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
 
     if (root.camera !== overview) root.set({ camera: overview });
     const camera = overview;
+    syncArchitecture(camera.position.y);
     setData(canvas, 'cameraProjection', 'orthographic');
     delete canvas.dataset.cameraBoomFraction;
     delete canvas.dataset.cameraObstruction;

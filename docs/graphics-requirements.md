@@ -2,7 +2,7 @@
 
 **Decision (2026-12-06):** the owner approved the camera, lighting and environmental feature list, except ENV-06/G06 forklift asset refinement because that work was performed separately in Codex. The repository at approval (11067b0e026d6b7cdc22dd1e7a27263491825f55) has the refined procedural mesh geometry and shared renderer. Preserve those assets. This plan expands D07/D08 and their D09 acceptance; it does not add levels, objectives, collision geometry changes, native apps or extra game modes.
 
-**Status:** G01–G02 implemented, targeted unit/browser tests authored; execution and visual acceptance pending. G03–G05/G07–G08 planned. G06 excluded from this work, not a claim that the external asset changes passed regression.
+**Status:** G01–G03 implemented, targeted unit/browser tests authored; execution and visual acceptance pending. G04–G05/G07–G08 planned. G06 excluded from this work, not a claim that the external asset changes passed regression.
 
 ## Feature register (25 active features)
 
@@ -42,7 +42,7 @@ ENV-06 forklift asset refinement is explicitly excluded. Keep existing stable ca
 | --- | --- | --- |
 | G01 — Camera architecture | CAM-01–04, base CAM-06/07/08 | Implemented: one canvas and world, perspective follow, driver cutaway, desktop/mobile cycling, reset and resize behavior. Tests G01-T01–05 added, pending execution. |
 | G02 — Camera refinement | CAM-05–07 | Implemented: conservative camera-only obstacle bounds from static layout and live cargo, immediate retraction, eased recovery, lift-aware driver rig and projection tests. Actual visual/device review and browser execution pending. |
-| G03 — Warehouse art | ENV-01–05 | Planned: view-aware architecture, detailed floor/shelves/cargo/decorations, no physical changes. Compare all existing collider/support geometry before/after; screenshot and contact regression. |
+| G03 — Warehouse art | ENV-01–05 | Implemented: textured original physical surfaces, perimeter-bounded industrial hall, view-aware roof/wall cutaway and batched decorations. G03-T01–04 authored; browser/visual review and physics regression pending. |
 | G04 — Lighting foundation | LGT-01,02,04,05,07 | Planned: quality-aware main lighting/shadows, warehouse fixtures/daylight and emissive readability. Verify shadows follow actual transforms. |
 | G05 — Advanced lighting | LGT-03,06,08,09,10 | Planned: headlights, contact shading/AO, reflections, exposure and feasible baked static illumination. Preserve performance budget and resource cleanup. |
 | G06 — Forklift asset refinement | ENV-06 | **Excluded by owner.** Existing Codex changes retained. No additional model redesign. |
@@ -67,6 +67,19 @@ ENV-06 forklift asset refinement is explicitly excluded. Keep existing stable ca
 - G02-T02: unit all room sides, immediate retract, smooth recovery, occupied anchor and repeated rapid-turn/moving-obstacle constraints.
 - G02-T03: unit driver-eye envelope and body clearance; Three projection at six aspect ratios and the full lift range; all three preset cabins raised/lowered in browser; touch orientation regression.
 - G02-T04: browser reverse toward a physical wall, constrained chase position, return to open space and recover, preserve physics epoch and reset behavior.
+
+## G03 warehouse art
+
+- The original 13 static physical boxes and 13 compound cargo parts retain their exact mesh dimensions, coordinates and support surfaces. The floor uses its original +Y face UVs for a locally generated concrete atlas with expansion joints, safety perimeter, lane guides and three labeled staging bays derived from the existing layout. Floor markings are decorative, not game objectives.
+- Steel rack posts have printed perforations, shelf decks have industrial panel details, the loading platform has painted hazard striping, and crates/pallets use shared procedural panel and wood-grain albedo maps. Original cargo color tint, fork channels and contact planes remain intact. Cargo surfaces stay on the actual physics-controlled group.
+- The perspective hall has steel columns, inset window panels, roller dock door and sign, service conduits/louvres, cross beams, skylight strips and ten overhead fixture housings/lenses. Windows and skylights are opaque stylized daylight cues; fixtures are geometry, not yet actual lights. Real dynamic lighting and shadows remain G04/G05.
+- All tall wall relief stays inside its corresponding perimeter wall footprint, outside the playable interior. Isometric retains the original low walls, open-top silhouette, framing and four angles. Perspective modes show the interior; overhead geometry begins at y=4.355 m. Actual overhead camera-only bounds are registered while the roof is visible. The roof cuts away before a high chase camera approaches its lowest fixture. No new physical obstacle, ceiling collider or change to camera-room planes.
+- One shared warehouse texture set: one 1024² floor atlas and seven 256² maps, no external URLs or asset downloads. Textures are generated once per mounted warehouse and disposed on unmount. If a 2D context is unavailable, the affected texture falls back to a plain material. Original vehicle assets, catalog, mesh adapters, storage and workshop remain untouched. Static architecture comprises 172 wall instances and 34 overhead instances in 17 instanced material batches, with resource and last-frame rendering telemetry for later G07/G08 profiling. These are authored geometry counts, not measured FPS or GPU performance.
+- G03-T01: unit architecture bounds, roof visibility, registered overhead obstacles and existing chase behavior.
+- G03-T02: unit actual Three box top-face UV orientation, layout-derived markings, material selection and unchanged physical geometry.
+- G03-T03: browser screenshots of all four overview angles and both perspective cameras, actual mounted static/cargo/architecture counts, eight maps, same canvas/world/build and repeated view-switch resource checks; mobile cutaway checks extend G01-T05.
+- G03-T04: browser pickup/lower/placement with textured pallets across camera changes, same original support tolerances; retain all existing stacking/collision suites.
+- G03 source probe: 39,734 assertions passed using the staged camera and art logic with TypeScript-only annotations removed. It checked the 206 authored architecture instances and their envelopes, floor mark placement, cargo finish selection, 1,200 chase scenarios (1,050 roof-visible and 150 roof-cutaway cases), and 60 byte-identical protected source/asset files relative to a5450c020ee4e57ca5ac8bfa6f313bd3a4d53500. The eight procedural texture-generation routines also completed using a mock Canvas 2D context (25,329 drawing/gradient calls, all numeric arguments finite). The mock is not a rasterization or rendering test. Full TypeScript build, actual Three.js rendering, Rapier/Playwright regression and visual/device acceptance remain pending; no GitHub Actions dispatch.
 
 ## Acceptance and evidence
 

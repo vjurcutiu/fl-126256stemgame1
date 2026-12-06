@@ -4,6 +4,7 @@ import { sceneConfig } from './config';
 import { cargoParts, warehouseLayout } from './layout';
 import { cameraBox, transformedCameraBox } from './cameraObstacles';
 import type { CameraBox, CameraRoom } from './cameraObstacles';
+import { overheadArchitecture } from './warehouseArt';
 
 const { floor } = sceneConfig;
 
@@ -23,6 +24,11 @@ export const cameraRoom: CameraRoom = {
 export const staticCameraBoxes: readonly CameraBox[] = warehouseLayout.staticBoxes
   .filter((box) => box.id !== 'floor')
   .map((box) => cameraBox(box.id, box.position, box.size));
+
+// Wall relief is bounded by the existing interior wall planes at all
+// heights. The overhead structure has explicit camera-only bounds.
+export const overheadCameraBoxes: readonly CameraBox[] = overheadArchitecture.map((box) =>
+  cameraBox(box.id, box.position, box.size));
 
 const cargoShapes = warehouseLayout.cargo.map((cargo) => ({ id: cargo.id, parts: cargoParts(cargo) }));
 

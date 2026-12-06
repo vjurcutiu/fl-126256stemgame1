@@ -310,6 +310,9 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   test.setTimeout(120_000);
   await page.goto('/#/play');
   const canvas = await gameReady(page);
+  await expect(canvas).toHaveAttribute('data-warehouse-art', 'g03');
+  await expect(canvas).toHaveAttribute('data-art-architecture', 'cutaway');
+  await expect(canvas).toHaveAttribute('data-art-texture-count', '8');
   const changeView = page.getByRole('button', { name: 'Switch camera view' });
   const left = page.getByRole('button', { name: 'Rotate camera left' });
   const right = page.getByRole('button', { name: 'Rotate camera right' });
@@ -317,6 +320,8 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   const build = await canvas.getAttribute('data-visual-build');
   await changeView.tap();
   await expect(canvas).toHaveAttribute('data-camera-mode', 'third-person');
+  await expect(canvas).toHaveAttribute('data-art-architecture', 'interior');
+  await expect(canvas).toHaveAttribute('data-art-overhead', 'visible');
   await expect(canvas).toHaveAttribute('data-camera-projection', 'perspective');
   await expect(left).toBeDisabled();
   await expect(right).toBeDisabled();
@@ -335,6 +340,8 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   await expect(page.getByTestId('movement-thumbstick')).toBeVisible();
   await changeView.tap();
   await expect(canvas).toHaveAttribute('data-camera-mode', 'isometric');
+  await expect(canvas).toHaveAttribute('data-art-architecture', 'cutaway');
+  await expect(canvas).toHaveAttribute('data-art-overhead', 'hidden');
   await expect(canvas).toHaveAttribute('data-camera-hidden-parts', '0');
   await expect(canvas).toHaveAttribute('data-camera-framed', 'true');
   await expect(left).toBeEnabled();

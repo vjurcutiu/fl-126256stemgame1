@@ -10,6 +10,8 @@ import { loadBuild, saveBuild } from './vehicle/assets/storage';
 import type { ForkliftBuildV1, ForkliftSlot } from './vehicle/assets/catalog';
 import { useSceneReset } from './scene/reset';
 import { CameraTurnSignal } from './scene/cameraTurnSignal';
+import { CAMERA_LABELS, nextCameraMode } from './scene/cameraViews';
+import type { CameraMode } from './scene/cameraViews';
 import { useTouchInput } from './touch/useTouchInput';
 import { TouchToolbar, TouchDrivingControls } from './touch/TouchControls';
 import './workshop/workshop.css';
@@ -20,8 +22,22 @@ function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
   const markReady = useCallback(() => setReady(true), []);
   const reset = useSceneReset();
   const [camera] = useState(() => new CameraTurnSignal());
+  const [mode, setMode] = useState<CameraMode>('isometric');
+  const cycleCamera = useCallback(() => setMode(nextCameraMode), []);
   const touch = useTouchInput();
   const markFailed = useCallback(() => { touch.input.clear(); setReady(false); }, [touch.input]);
+
+  useEffect(() => {
+    function keydown(event: KeyboardEvent) {
+      if (!ready || event.code !== 'KeyV' || event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+      if (event.target instanceof HTMLElement &&
+        (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
+      event.preventDefault();
+      cycleCamera();
+    }
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, [ready, cycleCamera]);
 
   return (
     <main
@@ -30,7 +46,7 @@ function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
       data-testid="warehouse"
       data-scene-ready={ready}
     >
-      {touch.enabled && <TouchToolbar input={touch.input} camera={camera} reset={reset} ready={ready} />}
+      {touch.enabled && <TouchToolbar input={touch.input} camera={camera} reset={reset} ready={ready} mode={mode} onCycleCamera={cycleCamera} />}
       <div className="warehouse-stage">
         <RenderBoundary onFailure={markFailed}>
           <Canvas
@@ -40,13 +56,20 @@ function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
             frameloop="always"
             fallback={<RenderError />}
           >
-            <WarehouseScene onReady={markReady} build={build} reset={reset} camera={camera} touch={touch.input} />
+            <WarehouseScene onReady={markReady} build={build} reset={reset} camera={camera} touch={touch.input} mode={mode} />
           </Canvas>
         </RenderBoundary>
       </div>
       {touch.enabled
         ? <TouchDrivingControls input={touch.input} ready={ready} />
-        : <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>}
+        : <>
+          <button type="button" className="warehouse-camera-switch" aria-label="Switch camera view"
+            title="Switch camera view (V)" disabled={!ready} onClick={cycleCamera}
+            onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); }}>
+            <span>{CAMERA_LABELS[mode].name}</span><kbd>V</kbd>
+          </button>
+          <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>
+        </>}
     </main>
   );
 }

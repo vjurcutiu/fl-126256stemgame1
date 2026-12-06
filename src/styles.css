@@ -33,3 +33,16 @@ html, body, #root {
   padding: 2rem;
   background: #dce8f0;
 }
+
+/* View selection is visual only, separate from the driving inputs. */
+.warehouse-camera-switch {
+  position:absolute; z-index:2; top:16px; left:16px;
+  display:flex; align-items:center; gap:9px; padding:9px 13px;
+  border:1px solid #53677540; border-radius:9px;
+  background:#f7fbf9ed; color:#23313b; font:inherit; font-size:13px;
+  font-weight:750; cursor:pointer;
+}
+.warehouse-camera-switch:hover { background:white; }
+.warehouse-camera-switch:focus-visible { outline:3px solid #13778a; outline-offset:3px; }
+.warehouse-camera-switch:disabled { opacity:.5; cursor:default; }
+.warehouse-camera-switch kbd { font:inherit; font-size:11px; color:#4e6870; border:1px solid #b4c6c6; border-radius:4px; padding:1px 5px; }

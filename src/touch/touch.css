@@ -142,3 +142,12 @@
 }
 
 @media (prefers-reduced-motion:reduce) { .touch-stick-knob { transition:none; } }
+
+/* Keep all toolbar actions inside even a 320 CSS px phone viewport. */
+.touch-camera-buttons .touch-view-switch { font-size:10px; padding:0 6px; min-width:46px; }
+@media (max-width:380px) {
+  .touch-toolbar a { font-size:11px; padding:0 6px; }
+  .touch-toolbar button { padding:0 5px; }
+  .touch-toolbar { gap:3px; }
+  .touch-camera-buttons { gap:3px; }
+}

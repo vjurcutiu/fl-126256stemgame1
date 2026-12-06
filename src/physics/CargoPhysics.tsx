@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group, Mesh } from 'three';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
@@ -20,11 +21,13 @@ function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   mesh.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
 }
 
-export function CargoPhysics({ onReady, reset, build, touch }: { onReady: () => void; reset: SceneResetSignal; build: ForkliftBuildV1; touch: TouchInput }) {
+export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot }: {
+  onReady: () => void; reset: SceneResetSignal; build: ForkliftBuildV1; touch: TouchInput;
+  vehicleRoot: RefObject<Group | null>;
+}) {
   const observedReset = useRef(reset.generation);
   const runtime = useRef<PhysicsRuntime | null>(null);
   const meshes = useRef(new Map<string, Group>());
-  const forkliftMesh = useRef<Group>(null);
   const forkCarriage = useRef<Group>(null);
   const wheelMeshes = useRef(new Map<string, Group>());
   const heldKeys = useDrivingInput();
@@ -103,8 +106,8 @@ export function CargoPhysics({ onReady, reset, build, touch }: { onReady: () => 
     canvas.dataset.resetEpoch = String(observedReset.current);
     canvas.dataset.resetReason = reset.reason;
     const vehicle = active.vehicle;
-    if (vehicle && forkliftMesh.current) {
-      const mesh = forkliftMesh.current;
+    if (vehicle && vehicleRoot.current) {
+      const mesh = vehicleRoot.current;
       syncTransform(mesh, vehicle.body);
       if (forkCarriage.current) {
         syncTransform(forkCarriage.current, vehicle.carriage);
@@ -183,7 +186,7 @@ export function CargoPhysics({ onReady, reset, build, touch }: { onReady: () => 
           ))}
         </group>
       ))}
-      <group ref={forkliftMesh} position={forkliftConfig.spawn}>
+      <group ref={vehicleRoot} position={forkliftConfig.spawn}>
         <ForkliftModel wheels={wheelMeshes.current} build={build} />
       </group>
       <group ref={forkCarriage} position={forkliftConfig.spawn}>

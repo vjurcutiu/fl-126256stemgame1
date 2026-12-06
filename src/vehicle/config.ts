@@ -1,0 +1,55 @@
+import type { Vec3 } from '../scene/config';
+
+export interface ForkliftSpawn {
+  position: Vec3;
+}
+
+export interface ForkliftPart {
+  id: string;
+  position: Vec3;
+  size: Vec3;
+  color: string;
+  mass: number;
+}
+
+export interface ForkliftWheel {
+  id: string;
+  position: Vec3;
+  side: -1 | 1;
+}
+
+// Local +X is forward, +Y is up, and +Z is the right side.
+export const forkliftConfig = {
+  spawn: [-1.4, 0, 0.8] as Vec3,
+  wheelRadius: 0.25,
+  wheelWidth: 0.20,
+  maxForwardSpeed: 3.2,
+  maxReverseSpeed: 1.8,
+  acceleration: 3.5,
+  coastDeceleration: 4.5,
+  brakeDeceleration: 8,
+  lateralGrip: 12,
+  maxSteerRate: 1.65,
+  fullSteeringSpeed: 1.0,
+  steeringAcceleration: 8,
+};
+
+// Single source for the blockout meshes and compound collision shapes.
+// Mass is concentrated in the symmetric chassis to keep the centre of mass
+// horizontally centred; the remaining attached colliders contribute no mass.
+export const forkliftParts: readonly ForkliftPart[] = [
+  { id: 'chassis', position: [0, 0.48, 0], size: [1.45, 0.65, 0.9], color: '#e7ae31', mass: 180 },
+  { id: 'cab', position: [-0.22, 1.06, 0], size: [0.75, 0.55, 0.74], color: '#3f5263', mass: 0 },
+  { id: 'mast', position: [0.68, 0.95, 0], size: [0.12, 1.65, 0.76], color: '#354553', mass: 0 },
+  { id: 'fork-left', position: [1.12, 0.13, -0.25], size: [0.88, 0.10, 0.14], color: '#788793', mass: 0 },
+  { id: 'fork-right', position: [1.12, 0.13, 0.25], size: [0.88, 0.10, 0.14], color: '#788793', mass: 0 },
+];
+
+export const forkliftWheels: readonly ForkliftWheel[] =
+  [-0.50, 0.45].flatMap((x) =>
+    ([-1, 1] as const).map((side) => ({
+      id: x + ':' + side,
+      position: [x, forkliftConfig.wheelRadius, side * 0.48] as Vec3,
+      side,
+    })),
+  );

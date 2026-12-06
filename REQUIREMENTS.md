@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D03 implementation added; build, unit, simulation and browser acceptance remain pending local validation. D04–D09 are planned.
+Status: D01–D04 implementation added; build, unit, simulation, browser and gameplay acceptance remain pending local validation. D05–D09 are planned.
 Scope: pre-contract, single-level desktop browser demonstration, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
@@ -98,11 +98,13 @@ Acceptance checks:
 
 **Testing complexity: Very high.** Depends on D03. Features: F02, F05, F09, F12.
 
-- [ ] Implement keyboard driving, acceleration, braking, reversing and steering.
-- [ ] Make handling responsive and forgiving for an arcade-style demo.
-- [ ] Synchronize vehicle transform and basic wheel motion with the physical controller.
-- [ ] Handle combined input, released keys, focus loss and camera changes without stuck movement.
-- [ ] Tune speed, steering and braking in the actual scene.
+- [x] Implement keyboard driving, acceleration, braking, reversing and steering.
+- [x] Make handling responsive and forgiving for an arcade-style demo.
+- [x] Synchronize vehicle transform and basic wheel motion with the physical controller.
+- [x] Handle combined input, released keys, focus loss and camera changes without stuck movement.
+- [ ] Tune speed, steering and braking in the actual scene (initial values implemented; hands-on tuning pending).
+
+Implementation added; local acceptance and handling tuning pending. See [D04 status](docs/D04-status.md).
 
 Acceptance checks:
 - D04-T01 (simulation): scripted forward, reverse, brake and steering sequences produce expected motion and stopping behavior.

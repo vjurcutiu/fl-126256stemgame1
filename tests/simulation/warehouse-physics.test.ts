@@ -4,6 +4,7 @@ import { FIXED_STEP_SECONDS } from '../../src/physics/fixedStep';
 import { warehouseLayout } from '../../src/scene/layout';
 import type { CargoSpec, WarehouseLayout } from '../../src/scene/layout';
 import type { Vec3 } from '../../src/scene/config';
+import { forkliftConfig, forkliftParts, forkliftWheels } from '../../src/vehicle/config';
 
 const activeRuntimes: PhysicsRuntime[] = [];
 async function create(layout: WarehouseLayout = warehouseLayout) {
@@ -127,8 +128,8 @@ describe('D03-T04 lifecycle and reset', () => {
   it('rebuilds the same body/collider counts and spawn state without retaining old worlds', async () => {
     const runtime = await create();
     const expected = {
-      bodies: warehouseLayout.cargo.length,
-      colliders: warehouseLayout.staticBoxes.length + warehouseLayout.cargo.length,
+      bodies: warehouseLayout.cargo.length + 1,
+      colliders: warehouseLayout.staticBoxes.length + warehouseLayout.cargo.length + forkliftParts.length + forkliftWheels.length,
     };
     expect(runtime.counts()).toEqual(expected);
     for (let cycle = 0; cycle < 12; cycle++) {
@@ -146,6 +147,11 @@ describe('D03-T04 lifecycle and reset', () => {
         expect(p.y).toBeCloseTo(cargo.position[1], 5);
         expect(p.z).toBeCloseTo(cargo.position[2], 5);
       }
+      const vehicle = runtime.vehicle!;
+      expect(vehicle.body.translation().x).toBeCloseTo(forkliftConfig.spawn[0], 5);
+      expect(vehicle.body.translation().y).toBeCloseTo(forkliftConfig.spawn[1], 5);
+      expect(vehicle.body.translation().z).toBeCloseTo(forkliftConfig.spawn[2], 5);
+      expect(vehicle.wheelAngle).toBe(0);
       expect(runtime.advanceFrame(FIXED_STEP_SECONDS / 2)).toBe(0);
     }
     runtime.dispose();

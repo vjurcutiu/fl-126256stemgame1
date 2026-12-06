@@ -4,16 +4,21 @@ A desktop-browser technical demonstration for a prospective educational mini-gam
 
 ## Current state
 
-D01–D03 add the React/Vite/TypeScript foundation, warehouse blockout, smooth four-angle orthographic camera and a Rapier rigid-body simulation. Cargo responds to gravity and the warehouse's floor, perimeter and shelves. The forklift is still a static visual placeholder; its physical body and driving, lifting and stacking controls are D04–D06. This is not yet a playable forklift game.
+D01–D04 add the React/Vite/TypeScript foundation, warehouse blockout, smooth four-angle orthographic camera, Rapier simulation and a drivable forklift. Cargo responds to gravity, the vehicle and warehouse colliders. Forks remain at a fixed height until D05; lifting, robust stacking and player-facing reset are still pending. Build and playability acceptance have not yet been verified.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
+| W / Up arrow | Accelerate forward |
+| S / Down arrow | Reverse (brakes first when moving forward) |
+| A / Left arrow | Steer left |
+| D / Right arrow | Steer right |
+| Space | Brake |
 | Q | Rotate one quarter-turn toward the previous angle |
 | E | Rotate one quarter-turn toward the next angle |
 
-Each physical press requests one 90° turn; holding a key does not repeat it. Rapid presses accumulate, and opposite presses cancel outstanding rotation. The camera automatically frames the warehouse at desktop window sizes.
+Driving is vehicle-relative and independent of camera angle. Releasing the controls slows the forklift; opposing direction keys cancel, and losing window focus or hiding the page clears held keys. Steering reverses naturally in reverse. Each physical Q/E press requests one 90° turn; holding a key does not repeat it. Rapid presses accumulate, and opposite presses cancel outstanding rotation. The camera automatically frames the warehouse at desktop window sizes.
 
 ## Local development
 
@@ -54,14 +59,15 @@ Stop any local preview server before browser tests; Playwright starts its own pr
 - `src/App.tsx`: canvas host and renderer failure handling.
 - `src/scene/`: warehouse blockout, camera configuration, rotation math and camera controller.
 - `src/physics/`: Rapier initialization, fixed-step clock and warehouse physics runtime.
+- `src/vehicle/`: keyboard input, drive math, physical forklift controller, shared primitive dimensions and model.
 - `tests/unit/`: deterministic tests.
 - `tests/simulation/`: headless physics acceptance scenarios.
 - `tests/e2e/`: production-browser smoke tests and screenshots.
-- `docs/D01-status.md`, `docs/D02-status.md`, `docs/D03-status.md`: implementation and validation records.
+- `docs/D01-status.md`, `docs/D02-status.md`, `docs/D03-status.md`, `docs/D04-status.md`: implementation and validation records.
 
 ## Physics
 
-The warehouse uses metres, kilograms and seconds, with +Y up. The runtime steps at 60 Hz and limits catch-up to eight fixed steps per rendered frame. It intentionally drops excess elapsed time after long stalls instead of producing unstable large integration steps. Render meshes read Rapier positions and quaternions; React does not own mutable simulation state. One crate starts above the floor so gravity is immediately visible. All warehouse box dimensions and cargo properties are in `src/scene/layout.ts`. `PhysicsRuntime.reset()` rebuilds the simulation and frees the previous world; the player-facing reset key is planned for D06. No developer playground or runtime debug UI is provided.
+The warehouse uses metres, kilograms and seconds, with +Y up. The runtime steps at 60 Hz and limits catch-up to eight fixed steps per rendered frame. It intentionally drops excess elapsed time after long stalls instead of producing unstable large integration steps. Render meshes read Rapier positions and quaternions; React does not own mutable simulation state. One crate starts above the floor so gravity is immediately visible. All warehouse box dimensions and cargo properties are in `src/scene/layout.ts`. `PhysicsRuntime.reset()` rebuilds the simulation and frees the previous world; the player-facing reset key is planned for D06. The vehicle is a dynamic compound rigid body with horizontal movement and yaw enabled, and vertical movement, pitch and roll constrained for forgiving arcade driving. Its velocity motor uses the actual post-contact velocity at each fixed step, rather than teleporting it. Wheel spin follows physical displacement. No developer playground or runtime debug UI is provided.
 
 ## Production
 

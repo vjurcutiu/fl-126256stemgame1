@@ -3,6 +3,9 @@ import type { RigidBody, World } from '@dimforge/rapier3d-compat';
 import { warehouseLayout } from '../scene/layout';
 import type { CargoSpec, StaticBoxSpec, WarehouseLayout } from '../scene/layout';
 import { FIXED_STEP_SECONDS, FixedStepClock } from './fixedStep';
+import { createForklift, ForkliftController } from '../vehicle/controller';
+import { neutralDrive } from '../vehicle/drive';
+import type { DriveInput } from '../vehicle/drive';
 
 export const GRAVITY = { x: 0, y: -9.81, z: 0 } as const;
 
@@ -19,6 +22,7 @@ export function initializePhysics(): Promise<void> {
 interface SimulationState {
   world: World;
   cargoBodies: Map<string, RigidBody>;
+  vehicle: ForkliftController | null;
 }
 
 function createFixedBox(world: World, box: StaticBoxSpec): void {
@@ -60,7 +64,8 @@ function buildWorld(layout: WarehouseLayout): SimulationState {
       if (cargoBodies.has(cargo.id)) throw new Error('Duplicate cargo ID: ' + cargo.id);
       cargoBodies.set(cargo.id, createCargo(world, cargo));
     }
-    return { world, cargoBodies };
+    const vehicle = layout.forklift ? createForklift(world, layout.forklift) : null;
+    return { world, cargoBodies, vehicle };
   } catch (error) {
     world.free();
     throw error;
@@ -74,6 +79,7 @@ export class PhysicsRuntime {
   private state: SimulationState | null;
   private readonly clock = new FixedStepClock();
   private stepCount = 0;
+  private drive: DriveInput = neutralDrive();
 
   private constructor(private readonly layout: WarehouseLayout) {
     this.state = buildWorld(layout);
@@ -97,6 +103,15 @@ export class PhysicsRuntime {
     return this.stepCount;
   }
 
+  get vehicle(): ForkliftController | null {
+    return this.active().vehicle;
+  }
+
+  setDriveInput(input: DriveInput): void {
+    this.active();
+    this.drive = { ...input };
+  }
+
   cargoBody(id: string): RigidBody {
     const body = this.active().cargoBodies.get(id);
     if (!body) throw new Error('Unknown cargo ID: ' + id);
@@ -111,14 +126,16 @@ export class PhysicsRuntime {
     return { bodies, colliders };
   }
 
-  /** Explicit fixed step for headless tests and future per-step vehicle input. */
+  /** Explicit fixed step shared by gameplay and headless tests. */
   step(count = 1): void {
     if (!Number.isSafeInteger(count) || count < 0) {
       throw new RangeError('Physics step count must be a nonnegative safe integer');
     }
-    const world = this.world;
+    const { world, vehicle } = this.active();
     for (let i = 0; i < count; i++) {
+      vehicle?.beforeStep(this.drive, FIXED_STEP_SECONDS);
       world.step();
+      vehicle?.afterStep();
       this.stepCount++;
     }
   }
@@ -136,6 +153,7 @@ export class PhysicsRuntime {
     previous.world.free();
     this.clock.reset();
     this.stepCount = 0;
+    this.drive = neutralDrive();
   }
 
   dispose(): void {

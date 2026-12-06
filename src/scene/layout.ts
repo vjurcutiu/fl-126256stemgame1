@@ -1,5 +1,7 @@
 import { restingCenterY, sceneConfig } from './config';
 import type { Vec3 } from './config';
+import { forkliftConfig } from '../vehicle/config';
+import type { ForkliftSpawn } from '../vehicle/config';
 
 export interface BoxSpec {
   id: string;
@@ -22,6 +24,7 @@ export interface CargoSpec extends BoxSpec {
 export interface WarehouseLayout {
   staticBoxes: readonly StaticBoxSpec[];
   cargo: readonly CargoSpec[];
+  forklift?: ForkliftSpawn;
 }
 
 const { floor } = sceneConfig;
@@ -63,12 +66,13 @@ const shelf = [
 
 export const warehouseLayout: WarehouseLayout = {
   staticBoxes: [floorBox, ...walls, ...shelf],
+  forklift: { position: forkliftConfig.spawn },
   cargo: [
     { id: 'crate-orange', position: [2.8, restingCenterY(1), -1.6],
       size: [1, 1, 1], color: '#c78145', mass: 24, friction: 0.7, restitution: 0.03 },
     { id: 'crate-green', position: [3.9, restingCenterY(0.7), -1.6],
       size: [0.85, 0.7, 0.85], color: '#549a92', mass: 12, friction: 0.7, restitution: 0.03 },
-    // The slight drop on load demonstrates real gravity while driving is pending.
+    // The slight drop on load demonstrates real gravity.
     { id: 'crate-blue', position: [2.8, restingCenterY(0.65, 0.8), 1.2],
       size: [1.2, 0.65, 0.8], color: '#637fb3', mass: 18, friction: 0.7, restitution: 0.03 },
   ],

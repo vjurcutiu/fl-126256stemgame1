@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { isDriveKey } from './drive';
+import { isLiftKey } from './lift';
+
+const isVehicleKey = (code: string) => isDriveKey(code) || isLiftKey(code);
 
 export function useDrivingInput() {
   const held = useRef(new Set<string>());
@@ -8,7 +11,7 @@ export function useDrivingInput() {
     const clear = () => held.current.clear();
 
     function keydown(event: KeyboardEvent) {
-      if (!isDriveKey(event.code)) return;
+      if (!isVehicleKey(event.code)) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
       if (event.target instanceof HTMLElement &&
         (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
@@ -20,7 +23,7 @@ export function useDrivingInput() {
     }
 
     function keyup(event: KeyboardEvent) {
-      if (!isDriveKey(event.code)) return;
+      if (!isVehicleKey(event.code)) return;
       held.current.delete(event.code);
     }
 

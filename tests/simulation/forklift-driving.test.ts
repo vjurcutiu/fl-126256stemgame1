@@ -11,8 +11,8 @@ const instances: PhysicsRuntime[] = [];
 const forward: DriveInput = { throttle: 1, steer: 0, brake: false };
 const reverse: DriveInput = { throttle: -1, steer: 0, brake: false };
 
-async function create(position: Vec3 = [-2.5, 0, 0], cargo: CargoSpec[] = []) {
-  const layout: WarehouseLayout = { ...warehouseLayout, forklift: { position }, cargo };
+async function create(position: Vec3 = [-2.5, 0, 0], cargo: CargoSpec[] = [], yaw = 0) {
+  const layout: WarehouseLayout = { ...warehouseLayout, forklift: { position, yaw }, cargo };
   const runtime = await PhysicsRuntime.create(layout);
   instances.push(runtime);
   return runtime;
@@ -104,11 +104,8 @@ describe('D04-T02 vehicle collision response', () => {
   });
 
   it('collides with a shelf post instead of passing through it', async () => {
-    const runtime = await create([-1.3, 0, -3.52]);
-    // Face -X along an aisle containing the rightmost shelf post at x=-2.7.
-    runtime.vehicle!.body.setRotation({ x: 0, y: 1, z: 0, w: 0 }, true);
-    // The test starts with clearance: move to x=-0.5 before applying drive input.
-    runtime.vehicle!.body.setTranslation({ x: -0.5, y: 0, z: -3.52 }, true);
+    // Spawn both joint-linked bodies facing -X, with clearance to the shelf.
+    const runtime = await create([-0.5, 0, -3.52], [], Math.PI);
     drive(runtime, forward, 180);
     const p = runtime.vehicle!.body.translation();
     expect(p.x).toBeGreaterThan(-2.95);
@@ -120,7 +117,7 @@ describe('D04 lifecycle', () => {
   it('clears held motor state, wheel phase and physical motion on reset', async () => {
     const runtime = await create();
     const count = runtime.counts();
-    expect(count.bodies).toBe(1);
+    expect(count.bodies).toBe(2);
     expect(count.colliders).toBe(warehouseLayout.staticBoxes.length + forkliftParts.length + forkliftWheels.length);
     drive(runtime, forward, 60);
     runtime.reset();

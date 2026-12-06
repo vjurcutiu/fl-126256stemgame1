@@ -15,10 +15,19 @@ export interface StaticBoxSpec extends BoxSpec {
   restitution: number;
 }
 
+export interface CargoPart {
+  id: string;
+  position: Vec3;
+  size: Vec3;
+  color: string;
+}
+
 export interface CargoSpec extends BoxSpec {
   mass: number;
   friction: number;
   restitution: number;
+  /** Optional compound geometry in body-local coordinates. */
+  parts?: readonly CargoPart[];
 }
 
 export interface WarehouseLayout {
@@ -64,10 +73,50 @@ const shelf = [
   )),
 ];
 
+/** Shared physical and rendered pieces; a plain crate uses one cuboid. */
+export function cargoParts(cargo: CargoSpec): readonly CargoPart[] {
+  return cargo.parts ?? [{
+    id: 'box', position: [0, 0, 0], size: cargo.size, color: cargo.color,
+  }];
+}
+
+export const PALLET_HEIGHT = 0.86;
+export const PALLET_DECK_UNDERSIDE = 0.20;
+
+/** Three longitudinal runners leave two open fork channels along local X. */
+export function palletizedCrate(
+  id: string,
+  x: number,
+  z: number,
+  color = '#d8a465',
+  supportY = 0,
+): CargoSpec {
+  const size: Vec3 = [0.98, PALLET_HEIGHT, 0.98];
+  const centerY = PALLET_HEIGHT / 2;
+  const wood = '#a17a4c';
+  const runners: CargoPart[] = [-0.44, 0, 0.44].map((side) => ({
+    id: 'runner-' + side,
+    position: [0, PALLET_DECK_UNDERSIDE / 2 - centerY, side],
+    size: [0.98, PALLET_DECK_UNDERSIDE, 0.10],
+    color: wood,
+  }));
+  return {
+    id, position: [x, supportY + centerY, z], size, color,
+    mass: 24, friction: 0.9, restitution: 0.01,
+    parts: [
+      ...runners,
+      { id: 'deck', position: [0, 0.23 - centerY, 0], size: [0.98, 0.06, 0.98], color: wood },
+      { id: 'crate', position: [0, 0.56 - centerY, 0], size: [0.90, 0.60, 0.90], color },
+    ],
+  };
+}
+
 export const warehouseLayout: WarehouseLayout = {
   staticBoxes: [floorBox, ...walls, ...shelf],
   forklift: { position: forkliftConfig.spawn },
   cargo: [
+    // Aligned with the initial driving direction, with space to approach.
+    palletizedCrate('pallet-orange', 0.85, 0.8),
     { id: 'crate-orange', position: [2.8, restingCenterY(1), -1.6],
       size: [1, 1, 1], color: '#c78145', mass: 24, friction: 0.7, restitution: 0.03 },
     { id: 'crate-green', position: [3.9, restingCenterY(0.7), -1.6],

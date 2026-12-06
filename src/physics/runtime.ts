@@ -1,11 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { RigidBody, World } from '@dimforge/rapier3d-compat';
-import { warehouseLayout } from '../scene/layout';
+import { cargoParts, warehouseLayout } from '../scene/layout';
 import type { CargoSpec, StaticBoxSpec, WarehouseLayout } from '../scene/layout';
 import { FIXED_STEP_SECONDS, FixedStepClock } from './fixedStep';
 import { createForklift, ForkliftController } from '../vehicle/controller';
 import { neutralDrive } from '../vehicle/drive';
-import type { DriveInput } from '../vehicle/drive';
+import type { Axis, DriveInput } from '../vehicle/drive';
 
 export const GRAVITY = { x: 0, y: -9.81, z: 0 } as const;
 
@@ -43,14 +43,21 @@ function createCargo(world: World, cargo: CargoSpec): RigidBody {
       .setAngularDamping(0.2)
       .setCcdEnabled(true),
   );
-  const [width, height, depth] = cargo.size;
-  world.createCollider(
-    RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2)
-      .setMass(cargo.mass)
-      .setFriction(cargo.friction)
-      .setRestitution(cargo.restitution),
-    body,
-  );
+  const parts = cargoParts(cargo);
+  const volume = (size: readonly number[]) => size[0] * size[1] * size[2];
+  const totalVolume = parts.reduce((sum, part) => sum + volume(part.size), 0);
+  if (!Number.isFinite(totalVolume) || totalVolume <= 0) throw new Error('Invalid cargo geometry: ' + cargo.id);
+  for (const part of parts) {
+    const [width, height, depth] = part.size;
+    world.createCollider(
+      RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2)
+        .setTranslation(...part.position)
+        .setMass(cargo.mass * volume(part.size) / totalVolume)
+        .setFriction(cargo.friction)
+        .setRestitution(cargo.restitution),
+      body,
+    );
+  }
   return body;
 }
 
@@ -80,6 +87,7 @@ export class PhysicsRuntime {
   private readonly clock = new FixedStepClock();
   private stepCount = 0;
   private drive: DriveInput = neutralDrive();
+  private lift: Axis = 0;
 
   private constructor(private readonly layout: WarehouseLayout) {
     this.state = buildWorld(layout);
@@ -112,6 +120,11 @@ export class PhysicsRuntime {
     this.drive = { ...input };
   }
 
+  setLiftInput(input: Axis): void {
+    this.active();
+    this.lift = input;
+  }
+
   cargoBody(id: string): RigidBody {
     const body = this.active().cargoBodies.get(id);
     if (!body) throw new Error('Unknown cargo ID: ' + id);
@@ -133,7 +146,7 @@ export class PhysicsRuntime {
     }
     const { world, vehicle } = this.active();
     for (let i = 0; i < count; i++) {
-      vehicle?.beforeStep(this.drive, FIXED_STEP_SECONDS);
+      vehicle?.beforeStep(this.drive, FIXED_STEP_SECONDS, this.lift);
       world.step();
       vehicle?.afterStep();
       this.stepCount++;
@@ -154,6 +167,7 @@ export class PhysicsRuntime {
     this.clock.reset();
     this.stepCount = 0;
     this.drive = neutralDrive();
+    this.lift = 0;
   }
 
   dispose(): void {

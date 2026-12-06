@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D04 implementation added; build, unit, simulation, browser and gameplay acceptance remain pending local validation. D05–D09 are planned.
+Status: D01–D05 implementation added; build, unit, simulation, browser and gameplay acceptance remain pending local validation. D06–D09 are planned.
 Scope: pre-contract, single-level desktop browser demonstration, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
@@ -116,10 +116,12 @@ Acceptance checks:
 
 **Testing complexity: Very high.** Depends on D03–D04. Features: F02, F06, F07, F09, F12.
 
-- [ ] Implement visible fork lifting and lowering with bounded travel.
-- [ ] Synchronize fork visuals and collision/contact behavior.
-- [ ] Support cargo pickup, transport and release using physical interactions and limited gameplay assists if needed.
-- [ ] Keep lifting and cargo behavior stable during normal driving and turning.
+- [x] Implement visible fork lifting and lowering with bounded travel.
+- [x] Synchronize fork visuals and collision/contact behavior.
+- [x] Support cargo pickup, transport and release using physical interactions and limited gameplay assists if needed.
+- [ ] Validate lifting and cargo stability during driving and turning (motor and contact mechanics implemented; testing and tuning pending).
+
+Implementation added; local acceptance and handling tuning pending. See [D05 status](docs/D05-status.md).
 
 Acceptance checks:
 - D05-T01 (simulation): forks obey upper and lower travel limits.

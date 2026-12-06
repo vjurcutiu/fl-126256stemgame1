@@ -2,6 +2,7 @@ import type { Vec3 } from '../scene/config';
 
 export interface ForkliftSpawn {
   position: Vec3;
+  yaw?: number;
 }
 
 export interface ForkliftPart {
@@ -10,6 +11,7 @@ export interface ForkliftPart {
   size: Vec3;
   color: string;
   mass: number;
+  movesWithLift?: boolean;
 }
 
 export interface ForkliftWheel {
@@ -32,16 +34,22 @@ export const forkliftConfig = {
   maxSteerRate: 1.65,
   fullSteeringSpeed: 1.0,
   steeringAcceleration: 8,
+  liftMin: 0,
+  liftMax: 1.25,
+  liftSpeed: 0.65,
+  liftMotorStiffness: 1000,
+  liftMotorDamping: 65,
+  carriageMass: 20,
 };
 
 // Single source for the blockout meshes and compound collision shapes.
 // Mass is concentrated in the symmetric chassis to keep the centre of mass
-// horizontally centred; the remaining attached colliders contribute no mass.
+// horizontally centred. The lift tines form a separate dynamic carriage.
 export const forkliftParts: readonly ForkliftPart[] = [
   { id: 'chassis', position: [0, 0.48, 0], size: [1.45, 0.65, 0.9], color: '#e7ae31', mass: 180 },
   { id: 'cab', position: [-0.22, 1.06, 0], size: [0.75, 0.55, 0.74], color: '#3f5263', mass: 0 },
   { id: 'mast', position: [0.68, 0.95, 0], size: [0.12, 1.65, 0.76], color: '#354553', mass: 0 },
-  { id: 'fork-left', position: [1.12, 0.13, -0.25], size: [0.88, 0.10, 0.14], color: '#788793', mass: 0 },
+  { id: 'fork-left', position: [1.12, 0.13, -0.25], size: [0.88, 0.10, 0.14], color: '#788793', mass: 10, movesWithLift: true },
   { id: 'fork-right', position: [1.12, 0.13, 0.25], size: [0.88, 0.10, 0.14], color: '#788793', mass: 0 },
 ];
 
@@ -53,3 +61,6 @@ export const forkliftWheels: readonly ForkliftWheel[] =
       side,
     })),
   );
+
+export const chassisParts = forkliftParts.filter((part) => !part.movesWithLift);
+export const liftParts = forkliftParts.filter((part) => part.movesWithLift);

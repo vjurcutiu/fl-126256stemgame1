@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group, Mesh } from 'three';
 import type { RigidBody } from '@dimforge/rapier3d-compat';
-import { warehouseLayout } from '../scene/layout';
+import { cargoParts, warehouseLayout } from '../scene/layout';
 import { forkliftConfig } from '../vehicle/config';
-import { ForkliftModel } from '../vehicle/ForkliftModel';
+import { ForkliftModel, ForkCarriageModel } from '../vehicle/ForkliftModel';
+import { liftInputFromKeys } from '../vehicle/lift';
 import { driveInputFromKeys } from '../vehicle/drive';
 import { useDrivingInput } from '../vehicle/useDrivingInput';
 import { PhysicsRuntime } from './runtime';
@@ -18,8 +19,9 @@ function syncTransform(mesh: Mesh | Group, body: RigidBody) {
 
 export function CargoPhysics({ onReady }: { onReady: () => void }) {
   const runtime = useRef<PhysicsRuntime | null>(null);
-  const meshes = useRef(new Map<string, Mesh>());
+  const meshes = useRef(new Map<string, Group>());
   const forkliftMesh = useRef<Group>(null);
+  const forkCarriage = useRef<Group>(null);
   const wheelMeshes = useRef(new Map<string, Group>());
   const heldKeys = useDrivingInput();
   const reported = useRef(false);
@@ -57,6 +59,8 @@ export function CargoPhysics({ onReady }: { onReady: () => void }) {
     const hadStep = active.steps > 0;
     const input = driveInputFromKeys(heldKeys.current);
     active.setDriveInput(input);
+    const liftInput = liftInputFromKeys(heldKeys.current);
+    active.setLiftInput(liftInput);
     active.advanceFrame(delta);
 
     for (const cargo of warehouseLayout.cargo) {
@@ -69,6 +73,12 @@ export function CargoPhysics({ onReady }: { onReady: () => void }) {
     if (vehicle && forkliftMesh.current) {
       const mesh = forkliftMesh.current;
       syncTransform(mesh, vehicle.body);
+      if (forkCarriage.current) {
+        syncTransform(forkCarriage.current, vehicle.carriage);
+        canvas.dataset.forkHeight = (forkCarriage.current.position.y - mesh.position.y).toFixed(5);
+      }
+      canvas.dataset.liftTarget = vehicle.liftTarget.toFixed(5);
+      canvas.dataset.liftInput = String(liftInput);
       for (const wheel of wheelMeshes.current.values()) wheel.rotation.z = vehicle.wheelAngle;
       // Nonvisual browser-test signals are read from the rendered state.
       canvas.dataset.forkliftX = mesh.position.x.toFixed(5);
@@ -83,6 +93,12 @@ export function CargoPhysics({ onReady }: { onReady: () => void }) {
 
     canvas.dataset.physicsReady = String(active.steps > 0);
     canvas.dataset.physicsSteps = String(active.steps);
+    const pallet = meshes.current.get('pallet-orange');
+    if (pallet) {
+      canvas.dataset.palletX = pallet.position.x.toFixed(5);
+      canvas.dataset.palletY = pallet.position.y.toFixed(5);
+      canvas.dataset.palletZ = pallet.position.z.toFixed(5);
+    }
     const blue = meshes.current.get('crate-blue');
     if (blue) canvas.dataset.cargoBlueY = blue.position.y.toFixed(5);
 
@@ -97,20 +113,27 @@ export function CargoPhysics({ onReady }: { onReady: () => void }) {
   return (
     <>
       {warehouseLayout.cargo.map((cargo) => (
-        <mesh
+        <group
           key={cargo.id}
           position={cargo.position}
-          ref={(mesh) => {
-            if (mesh) meshes.current.set(cargo.id, mesh);
+          ref={(group) => {
+            if (group) meshes.current.set(cargo.id, group);
             else meshes.current.delete(cargo.id);
           }}
         >
-          <boxGeometry args={cargo.size} />
-          <meshStandardMaterial color={cargo.color} roughness={0.85} />
-        </mesh>
+          {cargoParts(cargo).map((part) => (
+            <mesh key={part.id} position={part.position}>
+              <boxGeometry args={part.size} />
+              <meshStandardMaterial color={part.color} roughness={0.85} />
+            </mesh>
+          ))}
+        </group>
       ))}
       <group ref={forkliftMesh} position={forkliftConfig.spawn}>
         <ForkliftModel wheels={wheelMeshes.current} />
+      </group>
+      <group ref={forkCarriage} position={forkliftConfig.spawn}>
+        <ForkCarriageModel />
       </group>
     </>
   );

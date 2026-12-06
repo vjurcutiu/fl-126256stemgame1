@@ -1,17 +1,29 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import type { RigidBody, World } from '@dimforge/rapier3d-compat';
-import { forkliftConfig, forkliftParts, forkliftWheels } from './config';
+import type { PrismaticImpulseJoint, RigidBody, World } from '@dimforge/rapier3d-compat';
+import { forkliftConfig, chassisParts, liftParts, forkliftWheels } from './config';
 import type { ForkliftSpawn } from './config';
 import { computeDriveCommand, forwardSpeed, yawFromQuaternion } from './drive';
-import type { DriveInput } from './drive';
+import type { Axis, DriveInput } from './drive';
+import { advanceLiftTarget } from './lift';
 
 export class ForkliftController {
   private beforeX = 0;
   private beforeZ = 0;
   private beforeYaw = 0;
   private angle = 0;
+  private target = forkliftConfig.liftMin;
 
-  constructor(readonly body: RigidBody) {}
+  constructor(
+    readonly body: RigidBody,
+    readonly carriage: RigidBody,
+    private readonly liftJoint: PrismaticImpulseJoint,
+  ) {}
+
+  get liftTarget(): number { return this.target; }
+
+  get liftHeight(): number {
+    return this.carriage.translation().y - this.body.translation().y;
+  }
 
   get yaw(): number {
     return yawFromQuaternion(this.body.rotation());
@@ -26,7 +38,11 @@ export class ForkliftController {
     return this.angle;
   }
 
-  beforeStep(input: DriveInput, dt: number): void {
+  beforeStep(input: DriveInput, dt: number, lift: Axis = 0): void {
+    this.target = advanceLiftTarget(this.target, lift, dt);
+    this.liftJoint.configureMotorPosition(
+      this.target, forkliftConfig.liftMotorStiffness, forkliftConfig.liftMotorDamping,
+    );
     const p = this.body.translation();
     this.beforeX = p.x;
     this.beforeZ = p.z;
@@ -51,9 +67,13 @@ export class ForkliftController {
 }
 
 export function createForklift(world: World, spawn: ForkliftSpawn): ForkliftController {
+  const yaw = spawn.yaw ?? 0;
+  const rotation = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(...spawn.position)
+      .setRotation(rotation)
+      .setAdditionalSolverIterations(8)
       .enabledTranslations(true, false, true)
       .enabledRotations(false, true, false)
       .setGravityScale(0)
@@ -61,7 +81,7 @@ export function createForklift(world: World, spawn: ForkliftSpawn): ForkliftCont
       .setCcdEnabled(true),
   );
 
-  for (const part of forkliftParts) {
+  for (const part of chassisParts) {
     const [x, y, z] = part.size;
     const collider = RAPIER.ColliderDesc.cuboid(x / 2, y / 2, z / 2)
       .setTranslation(...part.position)
@@ -83,5 +103,36 @@ export function createForklift(world: World, spawn: ForkliftSpawn): ForkliftCont
       body,
     );
   }
-  return new ForkliftController(body);
+  // Both bodies start with matching local frames. A prismatic joint constrains
+  // carriage motion to the vehicle's vertical axis; no collider teleportation.
+  const carriage = world.createRigidBody(
+    RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(...spawn.position)
+      .setRotation(rotation)
+      .setAdditionalSolverIterations(8)
+      .setCanSleep(false)
+      .setCcdEnabled(true),
+  );
+  for (const part of liftParts) {
+    const [x, y, z] = part.size;
+    world.createCollider(
+      RAPIER.ColliderDesc.cuboid(x / 2, y / 2, z / 2)
+        .setTranslation(...part.position)
+        .setMass(forkliftConfig.carriageMass / liftParts.length)
+        .setFriction(1.0)
+        .setRestitution(0),
+      carriage,
+    );
+  }
+  const anchor = { x: 1.12, y: 0.13, z: 0 };
+  const joint = world.createImpulseJoint(
+    RAPIER.JointData.prismatic(anchor, anchor, { x: 0, y: 1, z: 0 }),
+    body, carriage, true,
+  ) as PrismaticImpulseJoint;
+  joint.setContactsEnabled(false);
+  joint.setLimits(forkliftConfig.liftMin, forkliftConfig.liftMax);
+  joint.configureMotorPosition(
+    forkliftConfig.liftMin, forkliftConfig.liftMotorStiffness, forkliftConfig.liftMotorDamping,
+  );
+  return new ForkliftController(body, carriage, joint);
 }

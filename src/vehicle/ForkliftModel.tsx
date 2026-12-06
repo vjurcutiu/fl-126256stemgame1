@@ -1,11 +1,11 @@
 import type { Group } from 'three';
-import { forkliftConfig, forkliftParts, forkliftWheels } from './config';
+import { forkliftConfig, chassisParts, liftParts, forkliftWheels } from './config';
 
 export function ForkliftModel({ wheels }: { wheels: Map<string, Group> }) {
   const { wheelRadius, wheelWidth } = forkliftConfig;
   return (
     <>
-      {forkliftParts.map((part) => (
+      {chassisParts.map((part) => (
         <mesh key={part.id} position={part.position}>
           <boxGeometry args={part.size} />
           <meshStandardMaterial color={part.color} roughness={0.85} />
@@ -32,6 +32,20 @@ export function ForkliftModel({ wheels }: { wheels: Map<string, Group> }) {
             </mesh>
           </group>
         </group>
+      ))}
+    </>
+  );
+}
+
+/** A separate rendered group follows the actual dynamic lift carriage. */
+export function ForkCarriageModel() {
+  return (
+    <>
+      {liftParts.map((part) => (
+        <mesh key={part.id} position={part.position}>
+          <boxGeometry args={part.size} />
+          <meshStandardMaterial color={part.color} roughness={0.85} />
+        </mesh>
       ))}
     </>
   );

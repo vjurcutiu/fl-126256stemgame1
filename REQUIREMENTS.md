@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: planned (no implementation or validation completed).
+Status: D01 implementation added; build, unit and browser acceptance remain pending execution. D02–D09 are planned.
 Scope: pre-contract, single-level desktop browser demonstration, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
@@ -48,10 +48,12 @@ Complete the batches in order. D03–D06 are the highest-risk systems and requir
 
 **Testing complexity: Low.** Dependencies: none. Supports all features.
 
-- [ ] Initialize the TypeScript/Vite application, React Three Fiber canvas and project structure.
-- [ ] Establish a minimal render loop, configuration, local development and production build.
-- [ ] Establish Vitest and Playwright entry points plus reproducible Makefile commands for setup, development, build and test execution; document prerequisites.
-- [ ] Browser opens directly into the scene, with no menus or loading flow beyond necessary asset initialization.
+- [x] Initialize the TypeScript/Vite application, React Three Fiber canvas and project structure.
+- [x] Establish a minimal render loop, configuration, local development and production build.
+- [x] Establish Vitest and Playwright entry points plus reproducible Makefile commands for setup, development, build and test execution; document prerequisites.
+- [x] Browser opens directly into the scene, with no menus or loading flow beyond necessary asset initialization.
+
+Implementation items are present in the repository. Acceptance remains pending a successful validation run; see [D01 status](docs/D01-status.md).
 
 Acceptance checks:
 - D01-T01 (smoke): application starts and renders the initial scene without uncaught errors.

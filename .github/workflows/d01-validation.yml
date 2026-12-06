@@ -1,0 +1,37 @@
+name: D01 foundation validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm run setup:deps
+      - name: Install Chromium and system libraries
+        run: npm exec -- playwright install --with-deps chromium
+      - name: Unit and production browser tests
+        run: make test
+      - name: Preserve validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d01-validation-evidence
+          path: |
+            package-lock.json
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PhysicsRuntime } from '../../src/physics/runtime';
 import { palletizedCrate, PALLET_HEIGHT, warehouseLayout } from '../../src/scene/layout';
 import { forkliftConfig } from '../../src/vehicle/config';
-import { neutralDrive } from '../../src/vehicle/drive';
 import type { Axis, DriveInput } from '../../src/vehicle/drive';
 import type { Vec3 } from '../../src/scene/config';
 

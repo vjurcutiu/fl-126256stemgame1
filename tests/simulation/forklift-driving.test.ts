@@ -4,7 +4,7 @@ import { warehouseLayout } from '../../src/scene/layout';
 import type { CargoSpec, WarehouseLayout } from '../../src/scene/layout';
 import type { Vec3 } from '../../src/scene/config';
 import { neutralDrive } from '../../src/vehicle/drive';
-import { forkliftConfig, forkliftParts, forkliftWheels } from '../../src/vehicle/config';
+import { forkliftParts, forkliftWheels } from '../../src/vehicle/config';
 import type { DriveInput } from '../../src/vehicle/drive';
 
 const instances: PhysicsRuntime[] = [];

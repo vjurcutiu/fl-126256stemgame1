@@ -1,0 +1,147 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import type { RigidBody, World } from '@dimforge/rapier3d-compat';
+import { warehouseLayout } from '../scene/layout';
+import type { CargoSpec, StaticBoxSpec, WarehouseLayout } from '../scene/layout';
+import { FIXED_STEP_SECONDS, FixedStepClock } from './fixedStep';
+
+export const GRAVITY = { x: 0, y: -9.81, z: 0 } as const;
+
+let initialization: Promise<void> | undefined;
+
+export function initializePhysics(): Promise<void> {
+  initialization ??= RAPIER.init().catch((error: unknown) => {
+    initialization = undefined;
+    throw error;
+  });
+  return initialization;
+}
+
+interface SimulationState {
+  world: World;
+  cargoBodies: Map<string, RigidBody>;
+}
+
+function createFixedBox(world: World, box: StaticBoxSpec): void {
+  const [width, height, depth] = box.size;
+  world.createCollider(
+    RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2)
+      .setTranslation(...box.position)
+      .setFriction(box.friction)
+      .setRestitution(box.restitution),
+  );
+}
+
+function createCargo(world: World, cargo: CargoSpec): RigidBody {
+  const body = world.createRigidBody(
+    RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(...cargo.position)
+      .setLinearDamping(0.12)
+      .setAngularDamping(0.2)
+      .setCcdEnabled(true),
+  );
+  const [width, height, depth] = cargo.size;
+  world.createCollider(
+    RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2)
+      .setMass(cargo.mass)
+      .setFriction(cargo.friction)
+      .setRestitution(cargo.restitution),
+    body,
+  );
+  return body;
+}
+
+function buildWorld(layout: WarehouseLayout): SimulationState {
+  const world = new RAPIER.World({ ...GRAVITY });
+  try {
+    world.timestep = FIXED_STEP_SECONDS;
+    const cargoBodies = new Map<string, RigidBody>();
+    for (const box of layout.staticBoxes) createFixedBox(world, box);
+    for (const cargo of layout.cargo) {
+      if (cargoBodies.has(cargo.id)) throw new Error('Duplicate cargo ID: ' + cargo.id);
+      cargoBodies.set(cargo.id, createCargo(world, cargo));
+    }
+    return { world, cargoBodies };
+  } catch (error) {
+    world.free();
+    throw error;
+  }
+}
+
+/** Plain TypeScript physics world, shared between gameplay and headless tests.
+ * Do not retain native body/world references across reset or disposal.
+ */
+export class PhysicsRuntime {
+  private state: SimulationState | null;
+  private readonly clock = new FixedStepClock();
+  private stepCount = 0;
+
+  private constructor(private readonly layout: WarehouseLayout) {
+    this.state = buildWorld(layout);
+  }
+
+  static async create(layout: WarehouseLayout = warehouseLayout): Promise<PhysicsRuntime> {
+    await initializePhysics();
+    return new PhysicsRuntime(layout);
+  }
+
+  private active(): SimulationState {
+    if (!this.state) throw new Error('Physics runtime is disposed');
+    return this.state;
+  }
+
+  get world(): World {
+    return this.active().world;
+  }
+
+  get steps(): number {
+    return this.stepCount;
+  }
+
+  cargoBody(id: string): RigidBody {
+    const body = this.active().cargoBodies.get(id);
+    if (!body) throw new Error('Unknown cargo ID: ' + id);
+    return body;
+  }
+
+  counts(): { bodies: number; colliders: number } {
+    let bodies = 0;
+    let colliders = 0;
+    this.world.forEachRigidBody(() => { bodies++; });
+    this.world.forEachCollider(() => { colliders++; });
+    return { bodies, colliders };
+  }
+
+  /** Explicit fixed step for headless tests and future per-step vehicle input. */
+  step(count = 1): void {
+    if (!Number.isSafeInteger(count) || count < 0) {
+      throw new RangeError('Physics step count must be a nonnegative safe integer');
+    }
+    const world = this.world;
+    for (let i = 0; i < count; i++) {
+      world.step();
+      this.stepCount++;
+    }
+  }
+
+  advanceFrame(deltaSeconds: number): number {
+    this.active();
+    return this.clock.advance(deltaSeconds, () => this.step());
+  }
+
+  reset(): void {
+    const previous = this.active();
+    // Construct a complete replacement before releasing the old WASM world.
+    const replacement = buildWorld(this.layout);
+    this.state = replacement;
+    previous.world.free();
+    this.clock.reset();
+    this.stepCount = 0;
+  }
+
+  dispose(): void {
+    const previous = this.state;
+    this.state = null;
+    this.clock.reset();
+    if (previous) previous.world.free();
+  }
+}

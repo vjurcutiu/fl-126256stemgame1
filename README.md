@@ -4,7 +4,7 @@ A desktop-browser technical demonstration for a prospective educational mini-gam
 
 ## Current state
 
-D01–D02 add the React/Vite/TypeScript foundation, static warehouse blockout, orthographic camera and smooth four-angle rotation. Driving, rigid-body physics, lifting and stacking are deliberately deferred to D03–D06. This is not yet a playable forklift game.
+D01–D03 add the React/Vite/TypeScript foundation, warehouse blockout, smooth four-angle orthographic camera and a Rapier rigid-body simulation. Cargo responds to gravity and the warehouse's floor, perimeter and shelves. The forklift is still a static visual placeholder; its physical body and driving, lifting and stacking controls are D04–D06. This is not yet a playable forklift game.
 
 ## Controls
 
@@ -32,6 +32,8 @@ The initial dependency installation generates `package-lock.json`. Direct depend
 
 ## Commands
 
+GitHub Actions is manual-only at the owner's request. Do not dispatch the workflow during development without approval. Use local commands for incremental testing.
+
 | Command | Purpose |
 | --- | --- |
 | `make init` | Install dependencies and the Playwright Chromium browser |
@@ -40,9 +42,10 @@ The initial dependency installation generates `package-lock.json`. Direct depend
 | `make build` | Typecheck and production bundle into dist/ |
 | `make preview` | Serve the built production bundle on port 4173 |
 | `make test-unit` | Vitest unit tests |
+| `make test-simulation` | Headless Rapier fixed-step and collision tests |
 | `make test-e2e` | Build and run Playwright against the production preview |
 | `make smoke` | Build and run the tagged browser smoke test |
-| `make test` | Run unit and browser test suites |
+| `make test` | Run unit, simulation and browser test suites |
 
 Stop any local preview server before browser tests; Playwright starts its own production preview on port 4173. Tests return nonzero exit codes on failures. The Chromium test project uses software WebGL to permit CI on machines without a dedicated GPU. Interactive desktop GPU performance must still be measured separately in later batches.
 
@@ -50,9 +53,15 @@ Stop any local preview server before browser tests; Playwright starts its own pr
 
 - `src/App.tsx`: canvas host and renderer failure handling.
 - `src/scene/`: warehouse blockout, camera configuration, rotation math and camera controller.
+- `src/physics/`: Rapier initialization, fixed-step clock and warehouse physics runtime.
 - `tests/unit/`: deterministic tests.
+- `tests/simulation/`: headless physics acceptance scenarios.
 - `tests/e2e/`: production-browser smoke tests and screenshots.
-- `docs/D01-status.md`, `docs/D02-status.md`: implementation and validation records.
+- `docs/D01-status.md`, `docs/D02-status.md`, `docs/D03-status.md`: implementation and validation records.
+
+## Physics
+
+The warehouse uses metres, kilograms and seconds, with +Y up. The runtime steps at 60 Hz and limits catch-up to eight fixed steps per rendered frame. It intentionally drops excess elapsed time after long stalls instead of producing unstable large integration steps. Render meshes read Rapier positions and quaternions; React does not own mutable simulation state. One crate starts above the floor so gravity is immediately visible. All warehouse box dimensions and cargo properties are in `src/scene/layout.ts`. `PhysicsRuntime.reset()` rebuilds the simulation and frees the previous world; the player-facing reset key is planned for D06. No developer playground or runtime debug UI is provided.
 
 ## Production
 

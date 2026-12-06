@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D02 implementation added; build, unit and browser acceptance remain pending a successful validation run. D03–D09 are planned.
+Status: D01–D03 implementation added; build, unit, simulation and browser acceptance remain pending local validation. D04–D09 are planned.
 Scope: pre-contract, single-level desktop browser demonstration, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
@@ -80,10 +80,12 @@ Acceptance checks:
 
 **Testing complexity: Very high.** Depends on D01–D02. Features: F08, F09, F13.
 
-- [ ] Initialize Rapier with a fixed timestep, gravity, static warehouse colliders and dynamic cargo bodies.
-- [ ] Configure mass, friction, restitution and collision geometry.
-- [ ] Handle initialization and reset cleanly; avoid duplicated or orphaned bodies.
-- [ ] Add programmatic test fixtures and simulation stepping for automated tests only (no developer playground or runtime debug UI).
+- [x] Initialize Rapier with a fixed timestep, gravity, static warehouse colliders and dynamic cargo bodies.
+- [x] Configure mass, friction, restitution and collision geometry.
+- [x] Handle initialization and reset cleanly; avoid duplicated or orphaned bodies.
+- [x] Add programmatic test fixtures and simulation stepping for automated tests only (no developer playground or runtime debug UI).
+
+Implementation added; local acceptance pending. See [D03 status](docs/D03-status.md). Automatic GitHub Actions triggers have been removed at the owner's request.
 
 Acceptance checks:
 - D03-T01 (simulation): unsupported cargo falls and settles on the floor.

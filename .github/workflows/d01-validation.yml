@@ -1,9 +1,7 @@
 name: Demo validation
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Opt-in only. Do not dispatch during development without owner approval.
   workflow_dispatch:
 
 permissions:
@@ -24,6 +22,8 @@ jobs:
         run: npm audit --json > npm-audit.json || true
       - name: Unit tests
         run: make test-unit
+      - name: Headless simulation tests
+        run: make test-simulation
       - name: Production build
         run: make build
       - name: Install Chromium and system libraries

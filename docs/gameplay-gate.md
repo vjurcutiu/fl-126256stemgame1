@@ -7,14 +7,10 @@ Status: NOT PASSED. The D01–D06 implementation is in the repository, but no su
 From the repository root in PowerShell:
 
     git pull
-    make init
-    make build
-    make test-unit
-    make test-simulation
-    make test-e2e
+    make test
     make dev
 
-Stop a preview server using port 4173 before browser tests. Commit the generated package-lock.json after a successful dependency setup, and inspect npm audit output. Do not dispatch GitHub Actions.
+Both Make commands prepare dependencies automatically; a separate initialization command is not needed. The test target stops on the first failure; use the individual targets (make test-unit, make test-simulation, make test-e2e, make build) for diagnosis. Stop a preview server using port 4173 before browser tests. Commit the generated package-lock.json after a successful dependency setup, and inspect npm audit output. Do not dispatch GitHub Actions.
 
 Record exact commit, OS, Node/npm version, browser, GPU, test output and defects. Fix failures and rerun affected suites, then the full local regression suite.
 

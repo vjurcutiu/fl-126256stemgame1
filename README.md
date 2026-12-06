@@ -28,15 +28,22 @@ Driving is vehicle-relative and independent of camera angle. Releasing the contr
 Prerequisites: Node.js 22 LTS (or newer compatible Node), npm, GNU Make, and a desktop Chromium browser with WebGL 2 support. Commands work from PowerShell with Make on PATH.
 
 ```powershell
-make init
 make dev
 ```
 
-Open http://127.0.0.1:5173. There is no backend, database, API key or environment file to configure.
+This prepares dependencies when needed, runs the TypeScript/Vite production build, and starts the hot-reloading Vite development server. Open http://127.0.0.1:5173. If setup or build fails, the server does not start. Stop with Ctrl+C. There is no backend, database, API key or environment file to configure.
 
-Without Make: run `npm run setup:deps`, `npm exec -- playwright install chromium`, then `npm run dev`.
+To run the entire local validation suite from a fresh checkout:
 
-The initial dependency installation generates `package-lock.json`. Direct dependencies are pinned; commit the generated lockfile after successful installation to freeze transitive versions. Subsequent setup runs automatically use `npm ci`. On Linux CI, install Chromium and its system libraries using `npm exec -- playwright install --with-deps chromium`.
+```powershell
+make test
+```
+
+This prepares dependencies, runs unit and headless simulation tests, then builds and runs Playwright against the production preview. Playwright installs its Chromium browser when needed. The command stops at the first failing stage and returns a nonzero exit code; individual test targets are available below. Neither command starts GitHub Actions.
+
+Without Make: run `npm run setup:deps`, `npm run build`, then `npm run dev`. For tests, prepare dependencies and run `npm test`.
+
+The initial dependency installation generates `package-lock.json`. Direct dependencies are pinned; commit the generated lockfile after successful installation to freeze transitive versions. The setup helper skips installation when the manifest, lockfile, Node version and local installed dependencies are unchanged. On a clean checkout it uses `npm ci` with a matching lockfile, or `npm install` when the lockfile is missing or its root dependency declarations have changed. To force a fresh dependency setup, use `npm run setup:deps -- --force`. On Linux, if browser system libraries are missing, install them with `npm exec -- playwright install --with-deps chromium`.
 
 ## Commands
 
@@ -45,15 +52,15 @@ GitHub Actions is manual-only at the owner's request. Do not dispatch the workfl
 | Command | Purpose |
 | --- | --- |
 | `make init` | Install dependencies and the Playwright Chromium browser |
-| `make dev` | Development server |
+| `make dev` | Prepare dependencies, typecheck/build, then start the development server |
 | `make typecheck` | Strict TypeScript checks |
 | `make build` | Typecheck and production bundle into dist/ |
 | `make preview` | Serve the built production bundle on port 4173 |
 | `make test-unit` | Vitest unit tests |
 | `make test-simulation` | Headless Rapier fixed-step and collision tests |
-| `make test-e2e` | Build and run Playwright against the production preview |
+| `make test-e2e` | Build, prepare Chromium and run Playwright against the production preview |
 | `make smoke` | Build and run the tagged browser smoke test |
-| `make test` | Run unit, simulation and browser test suites |
+| `make test` | Prepare dependencies and run unit, simulation, build and browser validation |
 
 Stop any local preview server before browser tests; Playwright starts its own production preview on port 4173. Tests return nonzero exit codes on failures. The Chromium test project uses software WebGL to permit CI on machines without a dedicated GPU. Interactive desktop GPU performance must still be measured separately in later batches.
 

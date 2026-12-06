@@ -1,45 +1,48 @@
 .DEFAULT_GOAL := help
-.PHONY: help init dev build preview typecheck test test-unit test-simulation test-e2e smoke
+.PHONY: help deps init dev build preview typecheck test test-unit test-simulation test-e2e smoke
 
 help:
-	@echo make init       - install dependencies and Chromium
-	@echo make dev        - run Vite at http://127.0.0.1:5173
-	@echo make build      - typecheck and build production assets
-	@echo make preview    - serve dist at http://127.0.0.1:4173
-	@echo make typecheck  - run TypeScript checks
-	@echo make test       - run unit, simulation and production browser tests
-	@echo make test-unit  - run Vitest unit tests
+	@echo make dev             - ensure dependencies, build and start at http://127.0.0.1:5173
+	@echo make test            - ensure dependencies, run unit, simulation, build and browser tests
+	@echo make init            - prepare dependencies and Chromium explicitly
+	@echo make build           - ensure dependencies, typecheck and build production assets
+	@echo make preview         - serve existing dist at http://127.0.0.1:4173
+	@echo make typecheck       - run TypeScript checks
+	@echo make test-unit       - run Vitest unit tests
 	@echo make test-simulation - run headless Rapier physics tests
-	@echo make test-e2e   - build and run Playwright
-	@echo make smoke      - run the production browser smoke test
+	@echo make test-e2e        - build and run Playwright, install Chromium if needed
+	@echo make smoke           - run the production browser smoke test
 
-init:
+deps:
 	npm run setup:deps
-	npm exec -- playwright install chromium
 
-dev:
+init: deps
+	npm run setup:browser
+
+dev: deps
+	npm run build
 	npm run dev
 
-build:
+build: deps
 	npm run build
 
-preview:
+preview: deps
 	npm run preview
 
-typecheck:
+typecheck: deps
 	npm run typecheck
 
-test:
-	npm run test
+test: deps
+	npm test
 
-test-unit:
+test-unit: deps
 	npm run test:unit
 
-test-simulation:
+test-simulation: deps
 	npm run test:simulation
 
-test-e2e:
+test-e2e: deps
 	npm run test:e2e
 
-smoke:
+smoke: deps
 	npm run smoke

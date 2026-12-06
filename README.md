@@ -1,10 +1,10 @@
 # STEM Warehouse — forklift demo
 
-A desktop-browser technical demonstration for a prospective educational mini-game project. See [REQUIREMENTS.md](REQUIREMENTS.md) for the agreed scope and nine implementation batches.
+A desktop-browser technical demonstration for a prospective educational mini-game project. See [REQUIREMENTS.md](REQUIREMENTS.md) for the agreed scope and development batches, and [customization requirements](docs/customization-requirements.md) for the next module (C01–C06).
 
 ## Current state
 
-D01–D06 add the React/Vite/TypeScript foundation, warehouse blockout, four-angle orthographic camera, Rapier simulation, physical forklift driving, motorized forks, stackable palletized cargo, an elevated loading platform and full-scene reset. Drive into a pallet at the lowest fork setting, lift it, carry it above the second pallet or loading platform, lower until the load is supported, then reverse with clearance under the load. Loose crates can be pushed but are not designed for floor-level fork pickup. The gameplay gate has not passed: local physics validation and hands-on tuning are required before final art.
+D01–D06 add the React/Vite/TypeScript foundation, warehouse blockout, four-angle orthographic camera, Rapier simulation, physical forklift driving, motorized forks, stackable palletized cargo, an elevated loading platform and full-scene reset. Drive into a pallet at the lowest fork setting, lift it, carry it above the second pallet or loading platform, lower until the load is supported, then reverse with clearance under the load. Loose crates can be pushed but are not designed for floor-level fork pickup. The owner has accepted the gameplay module after hands-on play and authorized customization development. The last recorded green regression predates the final camera and lift refinements, so a fresh full run remains required for formal acceptance. The customization workshop is planned, not implemented.
 
 ## Controls
 
@@ -95,4 +95,4 @@ The warehouse uses metres, kilograms and seconds, with +Y up. The runtime steps 
 
 Run `make build` and serve `dist/` from any static web server. The Vite preview command is for local verification, not production hosting. Production containerization, portfolio overlay and deployment verification are deferred to D09.
 
-The formal fl-validator acceptance run is deferred until the end of development, per fl-prod. Run the high-risk physics and movement checks locally now and complete the [D06 gameplay gate](docs/gameplay-gate.md) before D07.
+The formal fl-validator acceptance run is deferred until the end of development, per fl-prod. The next module is [C01–C06 customization](docs/customization-requirements.md); keep the gameplay regression checks and [D06 gameplay checklist](docs/gameplay-gate.md) as the baseline for visual integration. Complete final D07–D09 after C06.

@@ -1,6 +1,6 @@
 # D06 gameplay gate — required before D07 art
 
-Status: NOT PASSED. [Third completed fl-validator run](https://github.com/vjurcutiu/fl-validator/actions/runs/47633939746) passed build and all 82 tests. Hands-on driving is reported good, but over-lowering after stacking can prevent withdrawal. A pressure-relief patch and new regression tests are pending a fresh run; see [physics remediation](physics-remediation.md). Do not equate implementation checkboxes with acceptance.
+Status: OWNER-ACCEPTED FOR CONTINUED DEVELOPMENT, 2026-12-06. The owner reports the game and physics work well and declares the gameplay module done, authorizing the next customization module. [Last confirmed green fl-validator run](https://github.com/vjurcutiu/fl-validator/actions/runs/47633939746) passed build and all 82 tests before the final pressure-relief and bounded camera-buffer refinements. Those newer changes still need recorded regression evidence. The individual manual checks below have not been independently recorded as all passed. This is approval to proceed, not formal release certification.
 
 ## Local validation
 
@@ -29,4 +29,4 @@ Record exact commit, OS, Node/npm version, browser, GPU, test output and defects
 - [ ] Repeat pickup/stack/reset at least five times. Observe persistent jitter, clipping, uncontrolled acceleration, memory growth, controls and overall playability.
 - [ ] Capture screenshots from the four angles, plus a successful physical stack.
 
-Record handling defects and tune the physical configuration before marking this gate passed. No final art should be developed on top of a failed or untested gameplay foundation. Formal fl-validator acceptance remains D09.
+Record any further handling defects, retain these manual regression cases during C01–C06, and run a fresh automated gameplay baseline before integrating the shared visual model. The owner has approved progression to customization, but do not claim formal release acceptance until the current build has the required evidence. Formal fl-validator acceptance remains D09.

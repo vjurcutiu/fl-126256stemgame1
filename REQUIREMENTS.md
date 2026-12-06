@@ -1,13 +1,13 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D06 implemented. Central validation on 2026-12-06 passed build, 40/40 unit, 32/32 simulation and 10/10 browser tests. Hands-on play revealed over-lowering can trap the tines against a support; pressure-relief remediation and regression cases are added, rerun pending. D07–D09 remain planned; the D06 gameplay gate is not passed. See [physics remediation](docs/physics-remediation.md).
-Scope: pre-contract, single-level desktop browser demonstration, not the finished client product.
+Status: D01–D06 gameplay implementation accepted by the owner after hands-on play on 2026-12-06. The last confirmed central green run passed build, 40/40 unit, 32/32 simulation and 10/10 browser tests, before the final pressure-relief and camera-input refinements. A fresh regression of the latest gameplay revision remains outstanding; owner approval to proceed is not formal release acceptance. The owner has expanded the demo scope to a five-slot visual customization workshop (C01–C06). See [customization requirements and batches](docs/customization-requirements.md). D07–D09 remain planned.
+Scope: pre-contract, single-level desktop browser demonstration with a visual asset customization workshop, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
 
 ## Demo goal
 
-Open the browser directly into a polished, stylized 3D warehouse with one controllable forklift. Demonstrate enjoyable driving, functional lifting, physical cargo handling and stacking, and an isometric camera that rotates between four angles. There are no objectives or formal game modes: the single interactive scene is the entire demo.
+Let the visitor assemble a playful forklift in a dedicated workshop using five independently swappable visual asset groups, then drive that exact build in one polished, stylized 3D warehouse. Demonstrate enjoyable driving, functional lifting, physical cargo handling and stacking, and an isometric camera that rotates between four angles. Preserve a direct-to-warehouse entry for regression tests and visitors who want to skip customization. There are no objectives or formal game modes. The workshop and single playable scene are the entire demo.
 
 The original client brief also discusses short educational mini-games, possible free play, and tablet/kiosk use. Those product requirements are not being delivered or claimed as accepted by this desktop technical demo.
 
@@ -27,7 +27,8 @@ The original client brief also discusses short educational mini-games, possible 
 | F10 | Stacking | Physically simulated stable stacks and collapse of unstable stacks. |
 | F11 | Lighting | Cohesive materials, ambient lighting and shadows. |
 | F12 | Keyboard controls | Drive, steer, operate forks, rotate the camera and reset the level. |
-| F13 | Level reset | Restore the scene, vehicle, cargo and camera to their initial state. |
+| F13 | Level reset | Restore the scene, vehicle, cargo and camera to their initial state while preserving the selected appearance. |
+| F14 | Customization workshop | Five swappable visual asset groups, shared live 3D preview, local build persistence and gameplay handoff; see C-F01–C-F10 in the [module requirements](docs/customization-requirements.md). |
 
 ## Technical direction
 
@@ -36,13 +37,13 @@ The original client brief also discusses short educational mini-games, possible 
 - Rapier for 3D rigid-body physics with a fixed simulation timestep.
 - Zustand for application/input state where needed; keep physics state in the physics runtime rather than duplicating it each frame.
 - Vitest for logic and headless simulation tests, Playwright for browser integration and screenshots.
-- Use procedural or authored assets as appropriate; no interchangeable-asset framework. Start with simple geometry, then polish the same single scene.
+- Use procedural or authored assets as appropriate. Introduce a narrowly scoped, typed five-slot visual asset catalog shared by workshop and gameplay; no general-purpose asset replacement framework. Keep Rapier collision dimensions, mass, inertia and controls independent of appearance.
 - Keep ordinary code boundaries and physics parameters maintainable, without building a general-purpose game engine.
 - Static frontend only; no backend, database or external AI service.
 
 ## Implementation batches
 
-Complete the batches in order. D03–D06 are the highest-risk systems and require incremental simulation and hands-on gameplay validation before moving on. Test IDs below are planned acceptance checks, not claims that tests already exist or pass.
+Complete D01–D06 first; the owner has accepted the current gameplay module for continued development. Next implement C01–C06 in [customization requirements](docs/customization-requirements.md), then complete D07–D09. Run the latest gameplay baseline before integrating the visual model refactor and retain the existing regression suite throughout. Test IDs below are planned acceptance checks, not claims that tests already exist or pass.
 
 ### D01 — Project initialization and rendering foundation
 
@@ -149,17 +150,21 @@ Acceptance checks:
 - D06-T05 (integration): reset restores the initial scene even while the vehicle or cargo is moving.
 - D06-T06 (exploratory): confirm that stacking is intuitive, convincing and enjoyable.
 
-**Gameplay gate:** Do not proceed to final visual polish until driving, lifting and stacking work reliably with the blockout assets.
+**Gameplay gate:** The owner has approved the hands-on gameplay experience and authorized the customization module. Keep the existing physics unchanged; verify the latest gameplay revision and any new visual integration in regression. Formal automated and exploratory release evidence is still required.
+
+### Customization module — C01–C06
+
+The owner-approved next development module is documented in [customization requirements and batches](docs/customization-requirements.md). It adds 15 original or properly licensed visual assets across five slots (243 possible builds), a workshop preview, persistence and gameplay handoff. This explicitly supersedes the earlier exclusion of player-facing customization. C01–C06 precede final D07–D09 art, lighting and deployment.
 
 ### D07 — High-quality forklift and warehouse assets
 
-**Testing complexity: Moderate (physics regression is mandatory).** Depends on D06. Features: F01, F02, F06, F07.
+**Testing complexity: Moderate (physics regression is mandatory).** Depends on D06 and C06. Features: F01, F02, F06, F07, F14.
 
-- [ ] Create or source one cohesive forklift, warehouse, shelving, pallet and crate asset set.
+- [ ] Finish one cohesive warehouse, shelving, pallet and crate asset set and refine the existing C03 forklift asset pack as needed without duplicating its implementation.
 - [ ] Use stylized, commercially presentable 3D geometry with sufficient detail to communicate the showroom concept.
 - [ ] Refine wheel and fork animations and environmental details.
 - [ ] Keep visual dimensions aligned with the established physics geometry. Record third-party asset licenses where applicable.
-- [ ] Do not implement customization, an asset registry or a replacement system.
+- [ ] Preserve the C02 visual-slot attachment contract and all 15 C03 assets. Do not introduce gameplay-affecting swaps or a general-purpose asset registry.
 
 Acceptance checks:
 - D07-T01 (visual): inspect the scene from all four camera orientations; check scale, materials and visual cohesion.
@@ -174,7 +179,7 @@ Acceptance checks:
 - [ ] Refine ambient and directional lighting, shadows, color palette and materials.
 - [ ] Ensure vehicle, forks, cargo and surrounding obstacles are easily distinguishable.
 - [ ] Polish camera transitions and animations without compromising input or physics.
-- [ ] Add at most a minimal unobtrusive keyboard-control legend if necessary; no menus or gameplay HUD.
+- [ ] Add at most a minimal unobtrusive keyboard-control legend and a workshop return control; no unrelated menus or gameplay HUD.
 - [ ] Tune rendering performance for desktop browsers.
 
 Acceptance checks:
@@ -185,7 +190,7 @@ Acceptance checks:
 
 ### D09 — Deployment and acceptance testing
 
-**Testing complexity: Moderate for deployment; cumulative high-risk gameplay validation.** Depends on D01–D08. Features: F01–F13.
+**Testing complexity: Moderate for deployment; cumulative high-risk gameplay validation.** Depends on D01–D08 and C01–C06. Features: F01–F14.
 
 - [ ] Prepare documented, portable static frontend production deployment; Docker/Caddy configuration if needed for the established hosting workflow.
 - [ ] Keep client-portable production configuration independent from the optional portfolio deployment overlay.
@@ -195,8 +200,8 @@ Acceptance checks:
 
 Acceptance checks:
 - D09-T01 (build/deployment): portable production build serves the complete scene and assets.
-- D09-T02 (live smoke): public URL loads directly into the warehouse over HTTPS; keyboard controls, reset and camera rotation work.
-- D09-T03 (live E2E): drive, lift, carry, place and stack cargo in the deployed scene.
+- D09-T02 (live smoke): public URL loads the workshop over HTTPS; Play and the direct gameplay URL load the warehouse; keyboard controls, reset and camera rotation work.
+- D09-T03 (live E2E): assemble a non-default build, enter the warehouse, verify the selected visual parts, then drive, lift, carry, place and stack cargo; reset and return to the workshop without losing the build.
 - D09-T04 (validation): complete applicable automated suites and exploratory review, document failures and do not claim unverified acceptance.
 - D09-T05 (review): verify excluded features remain excluded and the demo is accurately described as a desktop technical preview.
 
@@ -218,8 +223,8 @@ The fl-prod formal fl-validator run remains at the end of development. Increment
 ## Explicitly out of scope
 
 - Additional levels, free-play mode, tutorials, missions, objective tracking, scoring, progression, achievements or result screens.
-- Menus, welcome screens, staff dashboards, player accounts, analytics or databases.
-- Player-facing customization, asset interchangeability frameworks, general game engine/SDK or level editor.
+- Menus and welcome screens beyond the approved customization workshop and its play/return navigation; staff dashboards, player accounts, analytics or databases.
+- Physics-changing parts, additional customization slots or arbitrary asset import, general-purpose asset interchangeability frameworks, general game engine/SDK or level editor.
 - Developer playground or physics inspector UI (headless test fixtures are allowed).
 - Tablet/touchscreen and kiosk-specific compatibility; desktop keyboard only for this demo.
 - Audio system, multiplayer, backend or external integrations.
@@ -227,4 +232,4 @@ The fl-prod formal fl-validator run remains at the end of development. Increment
 
 ## Demo readiness
 
-A desktop visitor can open the URL, immediately see a polished warehouse, drive a forklift, rotate the camera between four angles, lift and move cargo, build stacks that respond to gravity and collisions, and reset the scene. The core workflows pass the applicable tests and have been playtested. No unimplemented product features are advertised.
+A desktop visitor can open the URL, customize a forklift using five groups of three assets, inspect it in a live 3D preview, enter a polished warehouse with the chosen build (or skip directly to gameplay), drive, rotate the camera between four angles, lift and move cargo, build physical stacks, reset the scene and return to the workshop with the build retained. Core workflows must pass the applicable tests and be playtested before release. No unimplemented product features are advertised.

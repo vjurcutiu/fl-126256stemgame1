@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PhysicsRuntime, SOLVER_ITERATIONS } from '../../src/physics/runtime';
 import { cargoParts, palletizedCrate, PALLET_HEIGHT, loadingPlatform, LOADING_PLATFORM_TOP, warehouseLayout } from '../../src/scene/layout';
 import type { CargoSpec, WarehouseLayout } from '../../src/scene/layout';
-import { forkliftConfig } from '../../src/vehicle/config';
+import { forkliftConfig, liftParts } from '../../src/vehicle/config';
 import type { DriveInput } from '../../src/vehicle/drive';
 
 const instances: PhysicsRuntime[] = [];
@@ -140,13 +140,31 @@ async function placeWithForklift(runtime: PhysicsRuntime, targetX: number, suppo
   runtime.step(120);
   expect(Math.abs(load.translation().y - half - supportY)).toBeLessThan(0.09);
   const placed = load.translation();
-  drive(runtime, reverse, 75);
+  const originalVehicleX = vehicle.body.translation().x;
+  // A fixed 75-step drive can expire before the tines clear the pallet.
+  // Compute clearance from actual tine reach and the pallet footprint, with
+  // a margin. Drive under real input and fail if clearance is not reached.
+  const tineReach = Math.max(...liftParts.map((part) => part.position[0] + part.size[0] / 2));
+  const palletHalfWidth = palletizedCrate('geometry', 0, 0).size[0] / 2;
+  const clearance = tineReach + palletHalfWidth + 0.05;
+  runtime.setDriveInput({ ...reverse, precision: true });
+  let withdrawn = false;
+  for (let i = 0; i < 360; i++) {
+    runtime.step();
+    const relative = load.translation().x - vehicle.carriage.translation().x;
+    if (relative > clearance && originalVehicleX - vehicle.body.translation().x > 0.85) {
+      withdrawn = true;
+      break;
+    }
+  }
+  expect(withdrawn, 'actual fork clearance was not reached during reverse travel').toBe(true);
   drive(runtime, brake, 90);
   runtime.step(180);
   expect(Math.abs(load.translation().y - half - supportY)).toBeLessThan(0.09);
   expect(Math.abs(load.translation().x - placed.x)).toBeLessThan(0.12);
   expect(speed(runtime, 'load').linear).toBeLessThan(0.12);
   expect(load.translation().x - vehicle.body.translation().x).toBeGreaterThan(1.9);
+  expect(load.translation().x - vehicle.carriage.translation().x).toBeGreaterThan(clearance);
 }
 
 describe('D06-T02 collapse and D06-T03 settling', () => {

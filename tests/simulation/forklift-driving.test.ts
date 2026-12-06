@@ -4,7 +4,7 @@ import { warehouseLayout } from '../../src/scene/layout';
 import type { CargoSpec, WarehouseLayout } from '../../src/scene/layout';
 import type { Vec3 } from '../../src/scene/config';
 import { neutralDrive } from '../../src/vehicle/drive';
-import { forkliftParts, forkliftWheels } from '../../src/vehicle/config';
+import { forkliftConfig, forkliftParts, forkliftWheels } from '../../src/vehicle/config';
 import type { DriveInput } from '../../src/vehicle/drive';
 
 const instances: PhysicsRuntime[] = [];
@@ -58,6 +58,29 @@ describe('D04-T01 physical driving and steering', () => {
 
     drive(runtime, neutralDrive(), 90);
     expect(Math.abs(vehicle.speed)).toBeLessThan(0.12);
+    checkUpright(runtime);
+  });
+
+  it('approaches the production pallet slowly, brakes and reverses away without a reset', async () => {
+    const runtime = await create(forkliftConfig.spawn, [...warehouseLayout.cargo]);
+    runtime.step(120);
+    const vehicle = runtime.vehicle!;
+    const start = vehicle.body.translation().x;
+    const pallet = runtime.cargoBody('pallet-orange');
+    const originalPalletX = pallet.translation().x;
+    drive(runtime, { ...forward, precision: true }, 72);
+    expect(vehicle.body.translation().x).toBeGreaterThan(start + 0.45);
+    expect(vehicle.speed).toBeGreaterThan(0.25);
+    expect(vehicle.speed).toBeLessThan(forkliftConfig.precisionSpeed + 0.08);
+    drive(runtime, { ...forward, brake: true, precision: true }, 60);
+    const stopped = vehicle.body.translation().x;
+    expect(Math.abs(vehicle.speed)).toBeLessThan(0.12);
+    drive(runtime, { ...reverse, precision: true }, 90);
+    expect(vehicle.speed).toBeLessThan(-0.2);
+    expect(vehicle.body.translation().x).toBeLessThan(stopped - 0.35);
+    drive(runtime, { ...neutralDrive(), brake: true }, 60);
+    expect(Math.abs(pallet.translation().x - originalPalletX)).toBeLessThan(0.12);
+    expect(runtime.recoveryReason()).toBeNull();
     checkUpright(runtime);
   });
 

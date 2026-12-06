@@ -67,46 +67,103 @@ test('D06-T05 R resets while driving, lifting and rotating', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
+// Position via actual keyboard inputs at low speed. Bounded correction
+// passes emulate a player inching into place; no simulation state is set.
+async function alignX(
+  page: Page, canvas: Locator, gap: () => Promise<number>, tolerance: number,
+) {
+  await page.keyboard.down('Space');
+  await page.keyboard.down('Shift');
+  await expect(canvas).toHaveAttribute('data-drive-precision', 'true');
+  try {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const remaining = await gap();
+      if (Math.abs(remaining) < tolerance) return;
+      const direction = remaining > 0 ? 1 : -1;
+      const key = direction === 1 ? 'w' : 's';
+      await page.keyboard.down(key);
+      await page.keyboard.up('Space');
+      try {
+        await expect(canvas).toHaveAttribute('data-drive-throttle', String(direction));
+        await expect(canvas).toHaveAttribute('data-drive-brake', 'false');
+        await expect.poll(async () => direction * await gap(), {
+          intervals: [20, 30, 40], timeout: 18_000,
+        }).toBeLessThan(0.055);
+      } finally {
+        await page.keyboard.down('Space');
+        await page.keyboard.up(key);
+      }
+      await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
+      await expect(canvas).toHaveAttribute('data-drive-brake', 'true');
+      await expect.poll(async () => Math.abs(await value(canvas, 'forklift-speed'))).toBeLessThan(0.10);
+      await expect(canvas).toHaveAttribute('data-reset-epoch', '0');
+    }
+    expect(Math.abs(await gap()), 'precision alignment after four bounded corrections').toBeLessThan(tolerance);
+  } finally {
+    await page.keyboard.up('Shift');
+  }
+}
+
 test('D06-T01 keyboard-driven physical stacking and withdrawal', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   const { canvas, errors } = await openScene(page);
   await expect.poll(async () => Math.abs(await value(canvas, 'pallet-y') - 0.43)).toBeLessThan(0.05);
-  await page.keyboard.down('w');
-  await expect.poll(() => value(canvas, 'forklift-x'), { intervals: [20, 40, 50] }).toBeGreaterThan(-0.88);
-  await page.keyboard.down('Space');
-  await page.keyboard.up('w');
-  await expect.poll(async () => Math.abs(await value(canvas, 'forklift-speed'))).toBeLessThan(0.12);
+  await alignX(page, canvas, async () => {
+    const [pallet, truck] = await values(canvas, ['pallet-x', 'forklift-x']);
+    return pallet - truck - 1.28;
+  }, 0.10);
+  const [approachedPallet, approachedTruck] = await values(canvas, ['pallet-x', 'forklift-x']);
+  expect(approachedPallet - approachedTruck).toBeGreaterThan(0.95);
+  expect(approachedPallet - approachedTruck).toBeLessThan(1.56);
 
   await page.keyboard.down('z');
   await expect.poll(() => value(canvas, 'lift-target')).toBeGreaterThanOrEqual(1.249);
   await page.keyboard.up('z');
   await expect.poll(() => value(canvas, 'pallet-y')).toBeGreaterThan(1.39);
-  await page.keyboard.up('Space');
-
-  await page.keyboard.down('w');
-  await expect.poll(async () => {
-    const [x, target, speed] = await values(canvas, ['pallet-x', 'base-pallet-x', 'forklift-speed']);
-    return x + Math.max(0, speed) ** 2 / 16 + 0.06 - target;
-  }, { intervals: [20, 35, 40] }).toBeGreaterThanOrEqual(0);
-  await page.keyboard.down('Space');
-  await page.keyboard.up('w');
-  await expect.poll(async () => Math.abs(await value(canvas, 'forklift-speed'))).toBeLessThan(0.12);
-  const [x, base] = await values(canvas, ['pallet-x', 'base-pallet-x']);
+  await alignX(page, canvas, async () => {
+    const [load, base] = await values(canvas, ['pallet-x', 'base-pallet-x']);
+    return base - load;
+  }, 0.12);
+  const [x, base, z, baseZ, raisedY] = await values(canvas, [
+    'pallet-x', 'base-pallet-x', 'pallet-z', 'base-pallet-z', 'pallet-y',
+  ]);
   expect(Math.abs(x - base)).toBeLessThan(0.23);
+  expect(Math.abs(z - baseZ)).toBeLessThan(0.15);
+  expect(raisedY).toBeGreaterThan(1.37);
 
+  // The supported pallet underside is at 0.86 m. Lower slowly to keep the
+  // tines within the open channels and above the supporting crate.
+  await page.keyboard.down('Shift');
   await page.keyboard.down('x');
-  await expect.poll(() => value(canvas, 'lift-target'), { intervals: [20, 30, 40] }).toBeLessThan(0.84);
+  await expect.poll(() => value(canvas, 'lift-target'), { intervals: [20, 30, 40] }).toBeLessThanOrEqual(0.84);
   await page.keyboard.up('x');
+  await page.keyboard.up('Shift');
+  await expect.poll(() => value(canvas, 'fork-height')).toBeLessThan(0.88);
+  expect(await value(canvas, 'fork-height')).toBeGreaterThan(0.78);
   await expect.poll(async () => Math.abs(await value(canvas, 'pallet-y') - 1.29)).toBeLessThan(0.09);
   const placed = await value(canvas, 'pallet-x');
   const oldX = await value(canvas, 'forklift-x');
-  await page.keyboard.up('Space');
+  await page.keyboard.down('Shift');
   await page.keyboard.down('s');
-  await expect.poll(() => value(canvas, 'forklift-x')).toBeLessThan(oldX - 0.85);
+  await page.keyboard.up('Space');
+  await expect(canvas).toHaveAttribute('data-drive-throttle', '-1');
+  await expect(canvas).toHaveAttribute('data-drive-brake', 'false');
+  await expect.poll(async () => {
+    const [palletX, forkliftX] = await values(canvas, ['pallet-x', 'forklift-x']);
+    // Preserve the prior 0.85 m movement requirement and require complete
+    // tine clearance (1.56 m reach + 0.49 m pallet half-width + margin).
+    return Math.min(oldX - forkliftX - 0.85, palletX - forkliftX - 2.10);
+  }, { intervals: [20, 35, 40], timeout: 18_000 }).toBeGreaterThan(0);
+  await page.keyboard.down('Space');
   await page.keyboard.up('s');
+  await page.keyboard.up('Shift');
   await expect.poll(async () => Math.abs(await value(canvas, 'forklift-speed'))).toBeLessThan(0.12);
   expect(Math.abs(await value(canvas, 'pallet-y') - 1.29)).toBeLessThan(0.09);
   expect(Math.abs(await value(canvas, 'pallet-x') - placed)).toBeLessThan(0.15);
+  const [finalLoadX, finalTruckX, finalBaseX] = await values(canvas, ['pallet-x', 'forklift-x', 'base-pallet-x']);
+  expect(finalLoadX - finalTruckX).toBeGreaterThan(2.10);
+  expect(Math.abs(finalLoadX - finalBaseX)).toBeLessThan(0.23);
+  await page.keyboard.up('Space');
   await expect(canvas).toHaveAttribute('data-reset-epoch', '0');
   await testInfo.attach('D06-two-pallet-stack', { body: await canvas.screenshot(), contentType: 'image/png' });
   await expect(page.getByRole('alert')).toHaveCount(0);

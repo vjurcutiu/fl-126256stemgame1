@@ -25,6 +25,15 @@ describe('D04 keyboard mapping', () => {
     expect(isDriveKey('KeyE')).toBe(false);
   });
 
+  it('uses either Shift key for precision without changing steering or braking', () => {
+    for (const key of ['ShiftLeft', 'ShiftRight']) {
+      expect(isDriveKey(key)).toBe(true);
+      expect(driveInputFromKeys(new Set([key, 'KeyW', 'KeyA', 'Space'])))
+        .toEqual({ throttle: 1, steer: 1, brake: true, precision: true });
+    }
+    expect(driveInputFromKeys(new Set(['KeyW']))).toEqual(forward);
+  });
+
   it('cancels opposing keys and returns neutral when all keys are released', () => {
     expect(driveInputFromKeys(new Set(['KeyW', 'ArrowDown', 'KeyA', 'KeyD'])))
       .toEqual(neutralDrive());
@@ -48,6 +57,28 @@ describe('D04-T01 fixed-step drive motor', () => {
     expect(run(moving, reverse, 180).vx).toBeCloseTo(-forkliftConfig.maxReverseSpeed);
     expect(run(moving, neutralDrive(), 60).vx).toBeCloseTo(0);
     expect(run(moving, { ...forward, brake: true }, 30).vx).toBeCloseTo(0);
+  });
+
+  it('crosses zero within a fixed step instead of getting trapped by solver residuals', () => {
+    for (const residual of [0.001, 0.02, 0.05, 0.10]) {
+      const expected = forkliftConfig.acceleration *
+        (dt - residual / forkliftConfig.brakeDeceleration);
+      expect(computeDriveCommand({ ...initial, vx: residual }, reverse, dt).vx)
+        .toBeCloseTo(-expected, 8);
+      expect(computeDriveCommand({ ...initial, vx: -residual }, forward, dt).vx)
+        .toBeCloseTo(expected, 8);
+    }
+    // A genuinely moving truck must still brake before changing direction.
+    expect(computeDriveCommand({ ...initial, vx: 1 }, reverse, dt).vx).toBeGreaterThan(0);
+  });
+
+  it('caps precision travel symmetrically and restores normal speed on release', () => {
+    const slowForward = run(initial, { ...forward, precision: true }, 240);
+    const slowReverse = run(initial, { ...reverse, precision: true }, 240);
+    expect(slowForward.vx).toBeCloseTo(forkliftConfig.precisionSpeed, 6);
+    expect(slowReverse.vx).toBeCloseTo(-forkliftConfig.precisionSpeed, 6);
+    expect(run(slowForward, forward, 240).vx).toBeCloseTo(forkliftConfig.maxForwardSpeed, 6);
+    expect(run(slowForward, { ...forward, precision: true, brake: true }, 60).vx).toBeCloseTo(0);
   });
 
   it('steers relative to vehicle heading, including reversed travel', () => {

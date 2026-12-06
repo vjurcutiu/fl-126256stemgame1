@@ -37,3 +37,20 @@ From the application directory: git pull, make test-simulation, make dev.
 The changes above are based on the observed logs and source inspection; the authoring environment cannot resolve the npm registry, so the amended simulation/build/browser suites have not been executed. The fixes are hypotheses pending a fresh run, not a passed acceptance gate. In particular, loaded braking, turning, stack placement and collision alignment may need further iterations.
 
 Do not trigger Actions automatically. The previously reported npm audit findings remain separate and unresolved. Complete the D06 gameplay gate before D07 visual polish.
+
+## Second validation and targeted follow-up
+
+[Run 47631699636](https://github.com/vjurcutiu/fl-validator/actions/runs/47631699636) on 2026-12-06: build passed; unit 36/36, Rapier simulation 30/31, desktop Chromium 8/10, total 74/77. The prior broad driving, steering, collision, lift, cargo handling and settling failures no longer reproduce. The three remaining failures were:
+
+- Simulation D06-T01: stable stack and load-settling assertions passed, but fixed-duration reverse ended with 1.698 m separation instead of >1.9 m.
+- Browser D04-T03: after braking at x=0.37436, reverse position remained unchanged. The source motor discarded the entire step when opposing velocity was present, even if braking to zero used only a tiny fraction of the timestep. Solver/contact residual velocity can repeatedly trigger this branch.
+- Browser D06-T01: the final alignment error was 1.11039 m (target <0.23 m). External browser polling and braking latency at ordinary travel speed can overshoot; actual load slip/contact may also contribute. The absolute error alone does not establish which cause dominated.
+
+Follow-up implementation:
+
+1. Split a reversing timestep at zero speed; spend the unused fraction on bounded acceleration in the requested direction. Preserve full braking for meaningful opposing motion. Add signed-residual unit cases and a real production-layout brake/reverse test.
+2. Add optional hold-Shift precision mode (0.6 m/s travel, 0.20 m/s lift). Normal speed, steering, contact physics and reset behavior remain unchanged. Unit tests cover the limits and key aliases.
+3. Exercise real browser keyboard input at precision speed, verify brake/reverse input telemetry and negative velocity, and use bounded feedback-based corrections for physical stacking alignment. Require the previous alignment, elevation, settled load and no-reset assertions. No direct state writes, retries of the full test, or cargo snapping.
+4. Replace fixed 75-step stack withdrawal with a bounded real reverse action until the physical tine reach plus pallet half-width and margin has been cleared. Keep the prior 1.9 m requirement and add a stricter 2.10 m clearance requirement, using carriage position in simulation. The browser test also retains its original 0.85 m reverse-travel requirement. Low-speed withdrawal and fine lift positioning reduce the chance of disturbing the load.
+
+This patch has not been executed against Rapier or Chromium in the authoring environment. No existing numeric acceptance threshold was loosened; test driving sequences were changed to represent controlled positioning and complete withdrawal rather than arbitrary time. Local/manual validation and the gameplay gate remain outstanding. No Actions dispatch.

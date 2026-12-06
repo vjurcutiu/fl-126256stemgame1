@@ -26,6 +26,15 @@ describe('D05 lift input and bounded travel', () => {
     expect(target).toBe(forkliftConfig.liftMin);
   });
 
+  it('supports slower lift positioning with Shift and preserves the same limits', () => {
+    let target = 0;
+    for (let i = 0; i < 60; i++) target = advanceLiftTarget(target, 1, FIXED_STEP_SECONDS, true);
+    expect(target).toBeCloseTo(forkliftConfig.precisionLiftSpeed, 6);
+    expect(advanceLiftTarget(target, 0, 1, true)).toBe(target);
+    expect(advanceLiftTarget(0.01, -1, 1, true)).toBe(forkliftConfig.liftMin);
+    expect(advanceLiftTarget(forkliftConfig.liftMax - 0.01, 1, 1, true)).toBe(forkliftConfig.liftMax);
+  });
+
   it('gives both lowered tines geometric clearance under the pallet deck', () => {
     const pallet = palletizedCrate('probe', 0, 0);
     const runners = cargoParts(pallet).filter((part) => part.id.startsWith('runner-'));

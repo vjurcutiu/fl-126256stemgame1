@@ -11,7 +11,8 @@ export function liftInputFromKeys(keys: ReadonlySet<string>): Axis {
   return up === down ? 0 : up ? 1 : -1;
 }
 
-export function advanceLiftTarget(current: number, input: Axis, dt: number): number {
-  const delta = Number.isFinite(dt) && dt > 0 ? input * settings.liftSpeed * dt : 0;
+export function advanceLiftTarget(current: number, input: Axis, dt: number, precision = false): number {
+  const speed = precision ? settings.precisionLiftSpeed : settings.liftSpeed;
+  const delta = Number.isFinite(dt) && dt > 0 ? input * speed * dt : 0;
   return Math.max(settings.liftMin, Math.min(settings.liftMax, current + delta));
 }

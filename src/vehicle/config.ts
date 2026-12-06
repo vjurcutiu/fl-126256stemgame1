@@ -27,6 +27,7 @@ export const forkliftConfig = {
   wheelWidth: 0.20,
   maxForwardSpeed: 3.2,
   maxReverseSpeed: 1.8,
+  precisionSpeed: 0.6,
   acceleration: 3.5,
   coastDeceleration: 4.5,
   brakeDeceleration: 8,
@@ -37,6 +38,7 @@ export const forkliftConfig = {
   liftMin: 0,
   liftMax: 1.25,
   liftSpeed: 0.65,
+  precisionLiftSpeed: 0.20,
   // Force-based hydraulic servo; the bare carriage is counterbalanced.
   // 24 kg of cargo creates about 235 N, or 0.015 m nominal static sag.
   liftMotorStiffness: 16000,

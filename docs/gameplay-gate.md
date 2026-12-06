@@ -1,6 +1,6 @@
 # D06 gameplay gate — required before D07 art
 
-Status: NOT PASSED. [Initial fl-validator run](https://github.com/vjurcutiu/fl-validator/actions/runs/47629751539) passed the build and unit tests, but 12 simulation and 7 browser tests failed. The corrective patch is pending a rerun; see [physics remediation](physics-remediation.md). Hands-on gameplay remains pending. Do not equate implementation checkboxes with acceptance.
+Status: NOT PASSED. [Second fl-validator run](https://github.com/vjurcutiu/fl-validator/actions/runs/47631699636) passed the build and 74/77 tests; three failures remain. A targeted reversal and precision-placement patch is pending rerun; see [physics remediation](physics-remediation.md). Hands-on gameplay remains pending. Do not equate implementation checkboxes with acceptance.
 
 ## Local validation
 
@@ -21,7 +21,7 @@ Record exact commit, OS, Node/npm version, browser, GPU, test output and defects
 - [ ] Rotate Q/E through all four angles during motion. Confirm all held inputs release correctly when focus is lost.
 - [ ] Approach the first pallet at low lift height. Insert both tines into its channels without pushing or tipping it excessively.
 - [ ] Raise Z, hold, carry the load, steer gently and brake. The load remains a physical body; an aggressive maneuver can cause a believable slip or tip.
-- [ ] Lift above the second pallet, align centers, lower X until the upper pallet rests, and reverse with tine clearance. Observe the stack for at least 5 seconds.
+- [ ] Lift above the second pallet, align centers using Shift precision travel, lower X (Shift for fine positioning) until the upper pallet rests, and reverse until both tines are fully clear. Observe the stack for at least 5 seconds.
 - [ ] Carry a pallet to the raised platform, place it, reverse away and observe that it stays supported.
 - [ ] Deliberately offset a stack enough that it topples. Confirm the bodies collide and settle instead of floating, freezing or exploding.
 - [ ] Press R while driving, lifting and rotating. Verify cargo, forklift, wheel phase, lift and camera return to their initial state; still-held keys do not restart movement.

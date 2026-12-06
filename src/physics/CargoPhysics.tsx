@@ -116,6 +116,7 @@ export function CargoPhysics({ onReady, reset }: { onReady: () => void; reset: S
       canvas.dataset.driveThrottle = String(input.throttle);
       canvas.dataset.driveSteer = String(input.steer);
       canvas.dataset.driveBrake = String(input.brake);
+      canvas.dataset.drivePrecision = String(Boolean(input.precision));
     }
 
     canvas.dataset.physicsReady = String(active.steps > 0);

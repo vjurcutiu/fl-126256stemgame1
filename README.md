@@ -15,13 +15,14 @@ D01–D06 add the React/Vite/TypeScript foundation, warehouse blockout, four-ang
 | A / Left arrow | Steer left |
 | D / Right arrow | Steer right |
 | Space | Brake |
+| Shift (hold) | Precision driving and slower fork positioning |
 | Z | Raise forks (hold) |
 | X | Lower forks (hold) |
 | Q | Rotate one quarter-turn toward the previous angle |
 | E | Rotate one quarter-turn toward the next angle |
 | R | Reset the entire scene and camera |
 
-Driving is vehicle-relative and independent of camera angle. Releasing the controls slows the forklift; opposing direction keys cancel, and losing window focus or hiding the page clears held keys. Steering reverses naturally in reverse. Z/X adjust the lift motor's target; releasing both keys holds the selected height. Each physical Q/E press requests one 90° turn; holding a key does not repeat it. Rapid presses accumulate, and opposite presses cancel outstanding rotation. The camera automatically frames the warehouse at desktop window sizes. R releases all held movement/lift commands, restores the initial camera and reconstructs the physical scene; release and press a control again after reset.
+Driving is vehicle-relative and independent of camera angle. Releasing the controls slows the forklift; opposing direction keys cancel, and losing window focus or hiding the page clears held keys. Steering reverses naturally in reverse. Hold Shift to cap driving speed at 0.6 m/s and lift speed at 0.20 m/s for accurate placement; release it for normal speeds. Z/X adjust the lift motor's target; releasing both keys holds the selected height. Each physical Q/E press requests one 90° turn; holding a key does not repeat it. Rapid presses accumulate, and opposite presses cancel outstanding rotation. The camera automatically frames the warehouse at desktop window sizes. R releases all held movement/lift commands, restores the initial camera and reconstructs the physical scene; release and press a control again after reset.
 
 ## Local development
 

@@ -5,6 +5,7 @@ export interface DriveInput {
   throttle: Axis;
   steer: Axis;
   brake: boolean;
+  precision?: boolean;
 }
 
 export interface DriveState {
@@ -27,6 +28,7 @@ export function neutralDrive(): DriveInput {
 const driveKeys = new Set([
   'KeyW', 'KeyS', 'KeyA', 'KeyD',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
+  'ShiftLeft', 'ShiftRight',
 ]);
 
 export function isDriveKey(code: string): boolean {
@@ -42,6 +44,7 @@ export function driveInputFromKeys(keys: ReadonlySet<string>): DriveInput {
     throttle: axis(keys.has('KeyW') || keys.has('ArrowUp'), keys.has('KeyS') || keys.has('ArrowDown')),
     steer: axis(keys.has('KeyA') || keys.has('ArrowLeft'), keys.has('KeyD') || keys.has('ArrowRight')),
     brake: keys.has('Space'),
+    ...(keys.has('ShiftLeft') || keys.has('ShiftRight') ? { precision: true } : {}),
   };
 }
 
@@ -67,16 +70,30 @@ export function computeDriveCommand(state: DriveState, input: DriveInput, dt: nu
 
   const forward = forwardSpeed(yaw, vx, vz);
   const lateral = vx * Math.sin(yaw) + vz * Math.cos(yaw);
+  const forwardLimit = input.precision ? settings.precisionSpeed : settings.maxForwardSpeed;
+  const reverseLimit = input.precision ? settings.precisionSpeed : settings.maxReverseSpeed;
   const desired = input.brake ? 0 :
-    input.throttle > 0 ? settings.maxForwardSpeed :
-    input.throttle < 0 ? -settings.maxReverseSpeed : 0;
-  // First brake to zero when reversing direction. Don't instantaneously flip velocity.
-  const changingDirection = desired !== 0 && forward * desired < 0;
-  const target = changingDirection ? 0 : desired;
-  const deceleration = input.brake || changingDirection ? settings.brakeDeceleration :
-    input.throttle === 0 || Math.abs(forward) > Math.abs(target) ? settings.coastDeceleration :
-    settings.acceleration;
-  const speed = approach(forward, target, deceleration * dt);
+    input.throttle > 0 ? forwardLimit :
+    input.throttle < 0 ? -reverseLimit : 0;
+
+  let speed: number;
+  if (desired !== 0 && forward * desired < 0) {
+    // Split a reversal step at zero. If the vehicle stops partway through
+    // this step, use the remaining time to accelerate in the requested
+    // direction. Otherwise solver/contact residuals can trap it at zero
+    // indefinitely, especially while withdrawing from a pallet.
+    const timeToStop = Math.abs(forward) / settings.brakeDeceleration;
+    if (timeToStop >= dt) {
+      speed = approach(forward, 0, settings.brakeDeceleration * dt);
+    } else {
+      speed = approach(0, desired, settings.acceleration * (dt - timeToStop));
+    }
+  } else {
+    const rate = input.brake ? settings.brakeDeceleration :
+      input.throttle === 0 || Math.abs(forward) > Math.abs(desired) ? settings.coastDeceleration :
+      settings.acceleration;
+    speed = approach(forward, desired, rate * dt);
+  }
   const sideSpeed = approach(lateral, 0, settings.lateralGrip * dt);
 
   // The driver steers relative to the vehicle, not the camera. Reverse travel

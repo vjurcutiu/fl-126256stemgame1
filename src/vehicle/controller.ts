@@ -40,7 +40,7 @@ export class ForkliftController {
   }
 
   beforeStep(input: DriveInput, dt: number, lift: Axis = 0): void {
-    this.target = advanceLiftTarget(this.target, lift, dt);
+    this.target = advanceLiftTarget(this.target, lift, dt, input.precision);
     this.liftJoint.configureMotorPosition(
       this.target, forkliftConfig.liftMotorStiffness, forkliftConfig.liftMotorDamping,
     );

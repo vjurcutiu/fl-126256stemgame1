@@ -43,6 +43,10 @@ export const forkliftConfig = {
   // 24 kg of cargo creates about 235 N, or 0.015 m nominal static sag.
   liftMotorStiffness: 16000,
   liftMotorDamping: 1100,
+  // Downward pressure relief for contact with a placed load's support.
+  // This is a nominal PD force budget, not a hard solver impulse limit.
+  liftLoweringForceBudget: 60,
+  liftMaxLoweringLead: 0.065,
   carriageMass: 20,
 };
 

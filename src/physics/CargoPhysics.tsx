@@ -105,6 +105,7 @@ export function CargoPhysics({ onReady, reset }: { onReady: () => void; reset: S
         canvas.dataset.forkHeight = (forkCarriage.current.position.y - mesh.position.y).toFixed(5);
       }
       canvas.dataset.liftTarget = vehicle.liftTarget.toFixed(5);
+      canvas.dataset.liftPressureRelieved = String(vehicle.liftPressureRelieved);
       canvas.dataset.liftInput = String(liftInput);
       for (const wheel of wheelMeshes.current.values()) wheel.rotation.z = vehicle.wheelAngle;
       // Nonvisual browser-test signals are read from the rendered state.

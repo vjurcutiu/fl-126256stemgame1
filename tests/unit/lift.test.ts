@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceLiftTarget, isLiftKey, liftInputFromKeys } from '../../src/vehicle/lift';
+import { advanceLiftTarget, isLiftKey, liftInputFromKeys, relieveLoweringTarget } from '../../src/vehicle/lift';
 import { chassisParts, forkliftConfig, liftParts } from '../../src/vehicle/config';
 import { cargoParts, palletizedCrate, PALLET_DECK_UNDERSIDE } from '../../src/scene/layout';
 import { FIXED_STEP_SECONDS } from '../../src/physics/fixedStep';
@@ -33,6 +33,41 @@ describe('D05 lift input and bounded travel', () => {
     expect(advanceLiftTarget(target, 0, 1, true)).toBe(target);
     expect(advanceLiftTarget(0.01, -1, 1, true)).toBe(forkliftConfig.liftMin);
     expect(advanceLiftTarget(forkliftConfig.liftMax - 0.01, 1, 1, true)).toBe(forkliftConfig.liftMax);
+  });
+
+  it('relieves sustained downward pressure when contact prevents further descent', () => {
+    const height = 0.78;
+    let target = height;
+    for (let i = 0; i < 600; i++) {
+      target = relieveLoweringTarget(
+        advanceLiftTarget(target, -1, FIXED_STEP_SECONDS), height, 0,
+      );
+    }
+    const lead = height - target;
+    expect(lead).toBeGreaterThan(0);
+    expect(lead * forkliftConfig.liftMotorStiffness)
+      .toBeCloseTo(forkliftConfig.liftLoweringForceBudget, 5);
+    // Releasing X does not restore the blocked/unsafe downward target.
+    expect(relieveLoweringTarget(advanceLiftTarget(target, 0, FIXED_STEP_SECONDS), height, 0))
+      .toBeCloseTo(target, 8);
+    // A normal raise command remains effective after relief.
+    const up = advanceLiftTarget(target, 1, FIXED_STEP_SECONDS);
+    expect(relieveLoweringTarget(up, height, 0)).toBe(up);
+    expect(up).toBeGreaterThan(height);
+  });
+
+  it('preserves ordinary descent tracking and upward load support', () => {
+    const height = 0.9;
+    const normalLead = forkliftConfig.liftSpeed * forkliftConfig.liftMotorDamping /
+      forkliftConfig.liftMotorStiffness;
+    expect(relieveLoweringTarget(height - normalLead, height, -forkliftConfig.liftSpeed))
+      .toBeCloseTo(height - normalLead, 8);
+    expect(relieveLoweringTarget(height + 0.05, height, 0)).toBeCloseTo(height + 0.05, 8);
+    expect(relieveLoweringTarget(0, 0, 0)).toBe(0);
+    expect(relieveLoweringTarget(0, 0.01, -0.5)).toBe(0);
+    // Even a transient large velocity cannot accumulate a large position error.
+    expect(height - relieveLoweringTarget(0, height, -5))
+      .toBeCloseTo(forkliftConfig.liftMaxLoweringLead, 8);
   });
 
   it('gives both lowered tines geometric clearance under the pallet deck', () => {

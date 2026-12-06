@@ -4,7 +4,7 @@ import { forkliftConfig, chassisParts, liftParts, forkliftWheels } from './confi
 import type { ForkliftSpawn } from './config';
 import { computeDriveCommand, forwardSpeed, yawFromQuaternion } from './drive';
 import type { Axis, DriveInput } from './drive';
-import { advanceLiftTarget } from './lift';
+import { advanceLiftTarget, relieveLoweringTarget } from './lift';
 import { collisionGroups } from '../physics/collisionGroups';
 
 export class ForkliftController {
@@ -13,6 +13,7 @@ export class ForkliftController {
   private beforeYaw = 0;
   private angle = 0;
   private target = forkliftConfig.liftMin;
+  private relieved = false;
 
   constructor(
     readonly body: RigidBody,
@@ -21,6 +22,7 @@ export class ForkliftController {
   ) {}
 
   get liftTarget(): number { return this.target; }
+  get liftPressureRelieved(): boolean { return this.relieved; }
 
   get liftHeight(): number {
     return this.carriage.translation().y - this.body.translation().y;
@@ -40,7 +42,11 @@ export class ForkliftController {
   }
 
   beforeStep(input: DriveInput, dt: number, lift: Axis = 0): void {
-    this.target = advanceLiftTarget(this.target, lift, dt, input.precision);
+    const requested = advanceLiftTarget(this.target, lift, dt, input.precision);
+    this.target = relieveLoweringTarget(
+      requested, this.liftHeight, this.carriage.linvel().y - this.body.linvel().y,
+    );
+    this.relieved = this.target > requested + 1e-6;
     this.liftJoint.configureMotorPosition(
       this.target, forkliftConfig.liftMotorStiffness, forkliftConfig.liftMotorDamping,
     );

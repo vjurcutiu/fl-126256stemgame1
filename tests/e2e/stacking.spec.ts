@@ -104,8 +104,8 @@ async function alignX(
   }
 }
 
-test('D06-T01 keyboard-driven physical stacking and withdrawal', async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+test('D06-T01 keyboard-driven physical stacking, over-lowering and withdrawal', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
   const { canvas, errors } = await openScene(page);
   await expect.poll(async () => Math.abs(await value(canvas, 'pallet-y') - 0.43)).toBeLessThan(0.05);
   await alignX(page, canvas, async () => {
@@ -141,6 +141,29 @@ test('D06-T01 keyboard-driven physical stacking and withdrawal', async ({ page }
   await expect.poll(() => value(canvas, 'fork-height')).toBeLessThan(0.88);
   expect(await value(canvas, 'fork-height')).toBeGreaterThan(0.78);
   await expect.poll(async () => Math.abs(await value(canvas, 'pallet-y') - 1.29)).toBeLessThan(0.09);
+
+  // Deliberately keep lowering for three simulated seconds after placement.
+  // This catches pressure-induced pinning that a precisely timed X release
+  // would miss. Use the existing fixed-step counter, not wall-clock sleep.
+  const [supportedX, supportedBaseX] = await values(canvas, ['pallet-x', 'base-pallet-x']);
+  await page.keyboard.down('x');
+  await expect(canvas).toHaveAttribute('data-lift-input', '-1');
+  const startLowering = await value(canvas, 'physics-steps');
+  await expect.poll(() => value(canvas, 'physics-steps'), { timeout: 20_000 })
+    .toBeGreaterThanOrEqual(startLowering + 180);
+  await expect(canvas).toHaveAttribute('data-lift-pressure-relieved', 'true');
+  await page.keyboard.up('x');
+  await expect(canvas).toHaveAttribute('data-lift-input', '0');
+  await expect.poll(async () => {
+    const [target, height] = await values(canvas, ['lift-target', 'fork-height']);
+    return Math.abs(target - height);
+  }).toBeLessThan(0.025);
+  expect(await value(canvas, 'lift-target')).toBeGreaterThan(0.73);
+  expect(Math.abs(await value(canvas, 'pallet-y') - 1.29)).toBeLessThan(0.09);
+  expect(Math.abs(await value(canvas, 'pallet-x') - supportedX)).toBeLessThan(0.12);
+  expect(Math.abs(await value(canvas, 'base-pallet-x') - supportedBaseX)).toBeLessThan(0.12);
+
+  // Back straight out without pressing Z or using an artificial detach.
   const placed = await value(canvas, 'pallet-x');
   const oldX = await value(canvas, 'forklift-x');
   await page.keyboard.down('Shift');

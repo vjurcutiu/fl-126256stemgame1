@@ -69,12 +69,12 @@ describe('D06-T01 stable stacking', () => {
     assertHealthy(runtime);
   });
 
-  it('actually lifts, drives, places and withdraws from a two-pallet stack', async () => {
+  it.each([false, true])('actually lifts, drives, places and withdraws from a two-pallet stack (continued lowering: %s)', async (overlower) => {
     const runtime = await create({
       ...fixture([palletizedCrate('load', 1.25, 0), palletizedCrate('bottom', 3.45, 0, '#52a59a')]),
       forklift: { position: [-0.85, 0, 0] },
     });
-    await placeWithForklift(runtime, 3.45, PALLET_HEIGHT);
+    await placeWithForklift(runtime, 3.45, PALLET_HEIGHT, overlower);
     const bottom = runtime.cargoBody('bottom').translation();
     const top = runtime.cargoBody('load').translation();
     expect(Math.abs(top.x - bottom.x)).toBeLessThan(0.20);
@@ -84,7 +84,7 @@ describe('D06-T01 stable stacking', () => {
     assertHealthy(runtime);
   });
 
-  it('places a pallet onto an elevated platform and releases it', async () => {
+  it.each([false, true])('places a pallet onto an elevated platform and releases it (continued lowering: %s)', async (overlower) => {
     // Use the identical production platform geometry, in an isolated straight lane.
     const platform = { ...loadingPlatform, position: [3.45, LOADING_PLATFORM_TOP / 2, 0] as [number, number, number] };
     const runtime = await create({
@@ -92,7 +92,7 @@ describe('D06-T01 stable stacking', () => {
       cargo: [palletizedCrate('load', 1.25, 0)],
       forklift: { position: [-0.85, 0, 0] },
     });
-    await placeWithForklift(runtime, 3.45, LOADING_PLATFORM_TOP);
+    await placeWithForklift(runtime, 3.45, LOADING_PLATFORM_TOP, overlower);
     expect(Math.abs(runtime.cargoBody('load').translation().y - half - LOADING_PLATFORM_TOP)).toBeLessThan(0.09);
     assertHealthy(runtime);
   });
@@ -101,7 +101,7 @@ describe('D06-T01 stable stacking', () => {
 /** Run actual inputs against Rapier, not repositioning or attaching the load.
  * Use a bounded distance-based braking loop to avoid a blind timed drive.
  */
-async function placeWithForklift(runtime: PhysicsRuntime, targetX: number, supportY: number) {
+async function placeWithForklift(runtime: PhysicsRuntime, targetX: number, supportY: number, overlower: boolean) {
   runtime.step(120);
   const vehicle = runtime.vehicle!;
   const load = runtime.cargoBody('load');
@@ -139,6 +139,28 @@ async function placeWithForklift(runtime: PhysicsRuntime, targetX: number, suppo
   runtime.setLiftInput(0);
   runtime.step(120);
   expect(Math.abs(load.translation().y - half - supportY)).toBeLessThan(0.09);
+  if (overlower) {
+    // Reproduce the player report: keep holding X long after the load rests
+    // on its support. The tines are blocked at the support's top surface.
+    // Previously the servo target continued all the way to zero and
+    // remained there, creating a large downward force even after keyup.
+    const supported = load.translation();
+    let sawRelief = false;
+    runtime.setLiftInput(-1);
+    for (let i = 0; i < 300; i++) {
+      runtime.step();
+      sawRelief ||= vehicle.liftPressureRelieved;
+    }
+    expect(sawRelief, 'downward motor pressure must be relieved').toBe(true);
+    expect(vehicle.liftTarget).toBeGreaterThan(supportY - 0.13);
+    expect(Math.abs(vehicle.liftHeight - vehicle.liftTarget)).toBeLessThan(0.025);
+    expect(Math.abs(load.translation().y - half - supportY)).toBeLessThan(0.09);
+    expect(Math.hypot(load.translation().x - supported.x, load.translation().z - supported.z)).toBeLessThan(0.12);
+    runtime.setLiftInput(0);
+    runtime.step(90);
+    expect(vehicle.liftTarget).toBeGreaterThan(supportY - 0.13);
+    expect(Math.abs(vehicle.liftHeight - vehicle.liftTarget)).toBeLessThan(0.025);
+  }
   const placed = load.translation();
   const originalVehicleX = vehicle.body.translation().x;
   // A fixed 75-step drive can expire before the tines clear the pallet.
@@ -165,6 +187,16 @@ async function placeWithForklift(runtime: PhysicsRuntime, targetX: number, suppo
   expect(speed(runtime, 'load').linear).toBeLessThan(0.12);
   expect(load.translation().x - vehicle.body.translation().x).toBeGreaterThan(1.9);
   expect(load.translation().x - vehicle.carriage.translation().x).toBeGreaterThan(clearance);
+  // Once the forks are clear, ordinary lowering must be available again.
+  if (overlower) {
+    runtime.setLiftInput(-1);
+    runtime.step(240);
+    runtime.setLiftInput(0);
+    runtime.step(60);
+    expect(vehicle.liftTarget).toBeLessThan(0.025);
+    expect(Math.abs(vehicle.liftHeight)).toBeLessThan(0.04);
+    expect(Math.abs(load.translation().y - half - supportY)).toBeLessThan(0.09);
+  }
 }
 
 describe('D06-T02 collapse and D06-T03 settling', () => {

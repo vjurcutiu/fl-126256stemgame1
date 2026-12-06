@@ -54,3 +54,19 @@ Follow-up implementation:
 4. Replace fixed 75-step stack withdrawal with a bounded real reverse action until the physical tine reach plus pallet half-width and margin has been cleared. Keep the prior 1.9 m requirement and add a stricter 2.10 m clearance requirement, using carriage position in simulation. The browser test also retains its original 0.85 m reverse-travel requirement. Low-speed withdrawal and fine lift positioning reduce the chance of disturbing the load.
 
 This patch has not been executed against Rapier or Chromium in the authoring environment. No existing numeric acceptance threshold was loosened; test driving sequences were changed to represent controlled positioning and complete withdrawal rather than arbitrary time. Local/manual validation and the gameplay gate remain outstanding. No Actions dispatch.
+
+## Passing automated baseline and player-reported over-lowering
+
+[Run 47633939746](https://github.com/vjurcutiu/fl-validator/actions/runs/47633939746) passed on 2026-12-06: 40 unit, 32 simulation and 10 browser tests (82/82), production build passed. That run covers the reversal and precision-placement changes. The owner subsequently reported good gameplay except that after lowering a load onto another object, the forklift can no longer back out.
+
+The earlier stack tests deliberately stopped lowering inside the pallet's narrow release window. Holding X beyond that window can drive the unloaded, counterbalanced carriage's 16,000 N/m position motor toward an impossible height below the support. The resulting sustained downward pressure and friction is a plausible cause of the pinning. This is a diagnosis from code and the player report, not a measured contact-force trace.
+
+Fix: use measured carriage height and relative vertical speed to bound downward target lead. While descending, allow the normal damping compensation; when blocked, shrink the lead to a nominal 60 N static spring-force budget (3.75 mm at rest), capped at 65 mm maximum lead. Rebase the stored target as well as the actual motor command. The bound is a PD command budget, not a hard Rapier solver-force cap. Upward support is unchanged, and no contact filters, cargo snapping, teleportation or artificial release mechanism are added.
+
+Regression coverage:
+- Two pure target-controller tests: prolonged blocked lowering, release/raise, ordinary descending lead, upward support and bounds.
+- Preserve both previous physical placement scenarios, add over-lowering variants for a dynamic two-pallet stack and static loading platform. Hold X for five simulated seconds, verify pressure relief and stable load, release X and physically reverse to full clearance without raising; verify subsequent lowering.
+- Extend the real keyboard-driven browser stacking workflow with three simulated seconds of extra lowering and subsequent withdrawal, retaining the original alignment and clearance checks.
+- Extend the manual gameplay gate to cover the reported interaction.
+
+The new pressure-relief constants and regression cases have not yet been executed against Rapier or Chromium. npm registry DNS is unavailable in the authoring environment. The earlier green run is evidence only for the earlier revision; the new revision requires a fresh regression and manual playtest. No GitHub Actions dispatch. If the tines are geometrically wedged by misalignment rather than downward pressure, normal collision behavior still applies; raise slightly and realign.

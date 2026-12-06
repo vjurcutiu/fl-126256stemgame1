@@ -1,6 +1,6 @@
 # Customization workshop — requirements and implementation batches
 
-**Status:** C01 workshop foundation and C02 visual assembly implemented; fresh automated and visual acceptance pending. C03–C06 remain planned. See [C01 implementation record](C01-status.md) and [C02 implementation record](C02-status.md).
+**Status:** C01–C03 implemented; all 15 procedural asset designs are selectable. Full automated and visual acceptance pending. C04–C06 remain planned. See [C01](C01-status.md), [C02](C02-status.md) and [C03 implementation record](C03-status.md).
 
 **Decision:** The owner accepted the playable forklift module on 2026-12-06 and requested five groups of interchangeable, cool/funny visual parts, three variants per group. This extends the original pre-contract desktop demo; it is not a claim that the Upwork client explicitly required this expansion. Follow the [main requirements](../REQUIREMENTS.md) and [fl-prod process](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
 
@@ -138,11 +138,11 @@ Acceptance:
 ### C03 — First asset pack (15 variants)
 **Complexity:** High (3D art and alignment). **Dependencies:** C02. **Features:** C-F03–C-F08.
 
-- [ ] Create three distinct original/properly licensed designs for each of the five groups from the asset table.
-- [ ] Author consistent scale, seams, silhouettes, materials, mount orientation and left/right wheel details.
-- [ ] Implement real option cards and instant selection/preview for each group.
-- [ ] Validate that every variant fits its assigned envelope and all slots combine without functional interference.
-- [ ] Record asset provenance and geometry/render budgets.
+- [x] Create three distinct original procedural designs for each of the five groups from the asset table.
+- [x] Author consistent scale, seams, silhouettes, materials, mount orientation and left/right wheel details.
+- [x] Implement real option cards with geometry-derived thumbnails and instant selection/preview for each group.
+- [x] Add full geometry/combination checks; dependency-free descriptor probe passed all 15 variants and 243 combinations. Actual Three, browser and gameplay regression remain pending.
+- [x] Record asset provenance and provisional mesh budget (at most 140 forklift meshes; current descriptor maximum 127). Actual rendering performance measurements remain pending.
 
 Acceptance:
 - C03-T01 (unit/catalog): exactly five slots and three valid distinct registered options per slot; enumerate all 243 valid selections and resolve each.

@@ -142,3 +142,6 @@
 .workshop-option { width: 100%; text-align: left; }
 .workshop-option:disabled { cursor: default; opacity: 1; }
 .workshop-option:not(:disabled):hover { border-color: #2f9284; }
+
+.workshop-option-art { flex-basis: 62px; height: 48px; }
+.workshop-option-art svg { width: 58px; height: 43px; }

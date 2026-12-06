@@ -5,12 +5,12 @@ import { RenderBoundary, RenderError } from '../scene/RenderBoundary';
 import { workshopCategories } from './categories';
 import type { WorkshopCategoryId } from './categories';
 import { PREVIEW_STEP, WorkshopPreview } from './WorkshopPreview';
+import { AssetThumbnail } from './AssetThumbnail';
 import { buildSignature, DEFAULT_BUILD } from '../vehicle/assets/catalog';
 import type { ForkliftBuildV1, ForkliftSlot } from '../vehicle/assets/catalog';
 
 function PartIllustration({ slot }: { slot: WorkshopCategoryId }) {
-  // Neutral line/shape illustrations indicate the slot, not a finished
-  // variant. C03 supplies actual option thumbnails/meshes.
+  // Compact category icons; individual part cards use mesh miniatures.
   return (
     <svg viewBox="0 0 64 48" aria-hidden="true" focusable="false">
       {slot === 'wheels' ? (
@@ -66,7 +66,7 @@ export function WorkshopScreen({ build, onSelect }: {
           <h1>Build your forklift.</h1>
           <p>Pick your parts. Make it yours. Then take it for a spin.</p>
         </div>
-        <span className="workshop-module-note">WORKSHOP PREVIEW</span>
+        <span className="workshop-module-note">15 PARTS · 243 BUILDS</span>
       </section>
       <div className="workshop-grid">
         <section className="workshop-preview" aria-label="Live forklift preview">
@@ -124,7 +124,7 @@ export function WorkshopScreen({ build, onSelect }: {
                   data-asset-id={option.id}
                   onClick={() => onSelect(category, option.id)}
                 >
-                  <span className="workshop-option-art"><PartIllustration slot={category}/></span>
+                  <span className="workshop-option-art"><AssetThumbnail asset={option}/></span>
                   <span className="workshop-option-text"><strong>{option.name}</strong><span>{option.subtitle}</span></span>
                   <span className="workshop-option-status">{fitted ? 'FITTED' : planned ? 'PLANNED' : 'FIT'}</span>
                 </button>

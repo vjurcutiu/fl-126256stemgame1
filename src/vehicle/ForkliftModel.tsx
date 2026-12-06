@@ -10,10 +10,13 @@ function MeshParts({ meshes }: { meshes: readonly VisualMesh[] }) {
   return (
     <>
       {meshes.map((part) => (
-        <mesh key={part.id} position={part.position} rotation={part.rotation}>
+        <mesh key={part.id} position={part.position} rotation={part.rotation}
+          scale={part.shape === 'ellipsoid' ? part.size : undefined}>
           {part.shape === 'box'
             ? <boxGeometry args={part.size} />
-            : <cylinderGeometry args={[part.radius, part.radius, part.height, part.segments]} />}
+            : part.shape === 'ellipsoid'
+              ? <sphereGeometry args={[0.5, 24, 16]} />
+              : <cylinderGeometry args={[part.radius, part.radius, part.height, part.segments]} />}
           <meshStandardMaterial
             color={part.color}
             roughness={part.roughness}
@@ -33,7 +36,7 @@ function AssetGroup({ build, slot, position, side = 1 }: {
   const asset = resolveAsset(slot, build.slots[slot]);
   return (
     <group name={'visual-' + asset.id} position={position} userData={{ forkliftSlot: slot, assetId: asset.id }}>
-      <MeshParts meshes={asset.geometry(side)} />
+      <MeshParts key={asset.id} meshes={asset.geometry(side)} />
     </group>
   );
 }

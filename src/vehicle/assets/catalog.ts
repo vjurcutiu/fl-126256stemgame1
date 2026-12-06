@@ -1,4 +1,8 @@
-import { classicWheel, classicFork, classicCabin, classicBody, classicRear } from './geometry';
+import {
+  classicWheel, monsterWheel, neonWheel, classicFork, clawFork, brickFork,
+  classicCabin, bubbleCabin, robotCabin, classicBody, brickBody, spaceBody,
+  classicRear, batteryRear, boosterRear,
+} from './geometry';
 import type { AssetGeometry } from './geometry';
 
 export const FORKLIFT_SLOTS = ['wheels', 'forks', 'cabin', 'body', 'rear'] as const;
@@ -17,33 +21,34 @@ export type AssetEntry<S extends ForkliftSlot = ForkliftSlot> = AssetMetadata<S>
 );
 export type ReadyAsset = Extract<AssetEntry, { status: 'ready' }>;
 
-const CLASSIC_SOURCE = 'Existing repository-authored procedural forklift geometry; no external model or texture.';
+const CLASSIC_SOURCE = 'Repository-authored procedural mesh, refined from the original forklift blockout. No external model or texture.';
+const ORIGINAL_SOURCE = 'Original procedural geometry and materials authored for this repository in C03; no external model, texture, trademark or attribution dependency.';
 
 export const assetCatalog = {
   wheels: [
     { slot: 'wheels', id: 'wheels-classic', name: 'Workhorse', subtitle: 'Classic wheels', status: 'ready', geometry: classicWheel, provenance: CLASSIC_SOURCE },
-    { slot: 'wheels', id: 'wheels-monster', name: 'Mud Munchers', subtitle: 'Chunky treads', status: 'planned' },
-    { slot: 'wheels', id: 'wheels-neon', name: 'Neon Rollers', subtitle: 'Sci-fi rims', status: 'planned' },
+    { slot: 'wheels', id: 'wheels-monster', name: 'Mud Munchers', subtitle: 'Chunky treads', status: 'ready', geometry: monsterWheel, provenance: ORIGINAL_SOURCE },
+    { slot: 'wheels', id: 'wheels-neon', name: 'Neon Rollers', subtitle: 'Sci-fi rims', status: 'ready', geometry: neonWheel, provenance: ORIGINAL_SOURCE },
   ],
   forks: [
     { slot: 'forks', id: 'forks-classic', name: 'Steel Twins', subtitle: 'Classic forks', status: 'ready', geometry: classicFork, provenance: CLASSIC_SOURCE },
-    { slot: 'forks', id: 'forks-claw', name: 'Robo Claws', subtitle: 'Robot-inspired', status: 'planned' },
-    { slot: 'forks', id: 'forks-brick', name: 'Brick Lifts', subtitle: 'Toy-block style', status: 'planned' },
+    { slot: 'forks', id: 'forks-claw', name: 'Robo Claws', subtitle: 'Robot-inspired', status: 'ready', geometry: clawFork, provenance: ORIGINAL_SOURCE },
+    { slot: 'forks', id: 'forks-brick', name: 'Brick Lifts', subtitle: 'Toy-block style', status: 'ready', geometry: brickFork, provenance: ORIGINAL_SOURCE },
   ],
   cabin: [
     { slot: 'cabin', id: 'cabin-classic', name: 'Workshop Cage', subtitle: 'Classic cabin', status: 'ready', geometry: classicCabin, provenance: CLASSIC_SOURCE },
-    { slot: 'cabin', id: 'cabin-bubble', name: 'Bubble Pilot', subtitle: 'Rounded cockpit', status: 'planned' },
-    { slot: 'cabin', id: 'cabin-robot', name: 'Bot Head', subtitle: 'Friendly robot', status: 'planned' },
+    { slot: 'cabin', id: 'cabin-bubble', name: 'Bubble Pilot', subtitle: 'Rounded cockpit', status: 'ready', geometry: bubbleCabin, provenance: ORIGINAL_SOURCE },
+    { slot: 'cabin', id: 'cabin-robot', name: 'Bot Head', subtitle: 'Friendly robot', status: 'ready', geometry: robotCabin, provenance: ORIGINAL_SOURCE },
   ],
   body: [
     { slot: 'body', id: 'body-classic', name: 'Yard Worker', subtitle: 'Classic body', status: 'ready', geometry: classicBody, provenance: CLASSIC_SOURCE },
-    { slot: 'body', id: 'body-brick', name: 'Block Builder', subtitle: 'Toy-block panels', status: 'planned' },
-    { slot: 'body', id: 'body-space', name: 'Space Tug', subtitle: 'Futuristic shell', status: 'planned' },
+    { slot: 'body', id: 'body-brick', name: 'Block Builder', subtitle: 'Toy-block panels', status: 'ready', geometry: brickBody, provenance: ORIGINAL_SOURCE },
+    { slot: 'body', id: 'body-space', name: 'Space Tug', subtitle: 'Futuristic shell', status: 'ready', geometry: spaceBody, provenance: ORIGINAL_SOURCE },
   ],
   rear: [
     { slot: 'rear', id: 'rear-classic', name: 'Counterweight', subtitle: 'Classic rear', status: 'ready', geometry: classicRear, provenance: CLASSIC_SOURCE },
-    { slot: 'rear', id: 'rear-battery', name: 'Power Cell', subtitle: 'Battery housing', status: 'planned' },
-    { slot: 'rear', id: 'rear-booster', name: 'Turbo Buddy', subtitle: 'Decorative boosters', status: 'planned' },
+    { slot: 'rear', id: 'rear-battery', name: 'Power Cell', subtitle: 'Battery housing', status: 'ready', geometry: batteryRear, provenance: ORIGINAL_SOURCE },
+    { slot: 'rear', id: 'rear-booster', name: 'Turbo Buddy', subtitle: 'Decorative boosters', status: 'ready', geometry: boosterRear, provenance: ORIGINAL_SOURCE },
   ],
 } as const satisfies { [S in ForkliftSlot]: readonly AssetEntry<S>[] };
 

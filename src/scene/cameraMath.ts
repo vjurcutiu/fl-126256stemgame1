@@ -26,7 +26,13 @@ export function normalizeTurn(turn: number): number {
   return ((turn % 4) + 4) % 4;
 }
 
+/** Accept one quarter-turn at a time. Repeated same-direction presses
+ * during a transition are ignored; an opposite press reverses the active
+ * transition towards its starting orientation, not a queued destination.
+ */
 export function requestTurn(state: RotationState, direction: TurnDirection): RotationState {
+  const remaining = state.target - state.current;
+  if (remaining !== 0 && Math.sign(remaining) === direction) return state;
   return { current: state.current, target: state.target + direction };
 }
 

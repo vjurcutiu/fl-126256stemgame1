@@ -18,7 +18,7 @@ Record exact commit, OS, Node/npm version, browser, GPU, test output and defects
 
 - [ ] Browser opens straight into the warehouse. No menus or unrelated UI.
 - [ ] Drive forward/reverse, coast and brake. Drive through aisles, approach walls and turn near obstacles. Try W/A/S/D and arrow aliases.
-- [ ] Rotate Q/E through all four angles during motion. Confirm all held inputs release correctly when focus is lost.
+- [ ] Rotate Q/E through all four angles during motion. Rapidly tap Q or E and stop; only the active transition may finish, with no delayed rotation backlog. An opposite press reverses the active transition. Confirm all held inputs release correctly when focus is lost.
 - [ ] Approach the first pallet at low lift height. Insert both tines into its channels without pushing or tipping it excessively.
 - [ ] Raise Z, hold, carry the load, steer gently and brake. The load remains a physical body; an aggressive maneuver can cause a believable slip or tip.
 - [ ] Lift above the second pallet, align centers using Shift precision travel, lower X (Shift for fine positioning) until the upper pallet rests, and reverse until both tines are fully clear. Observe the stack for at least 5 seconds.

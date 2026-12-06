@@ -28,18 +28,33 @@ test('D02-T02 keyboard rotation, reversal, and rapid input', async ({ page }) =>
   await page.keyboard.press('q');
   await expectAngle(canvas, 3);
 
-  // Three quick requests from angle 3 reach angle 2, regardless of render speed.
-  for (let i = 0; i < 3; i++) await page.keyboard.press('e');
-  await expectAngle(canvas, 2);
+  // Deliver a burst in one browser task so slow software rendering cannot
+  // accidentally allow a new quarter-turn to settle between key events.
+  for (const [code, angle] of [['KeyE', 0], ['KeyQ', 3]] as const) {
+    await page.evaluate((keyCode) => {
+      for (let i = 0; i < 20; i++) {
+        const init = { code: keyCode, key: keyCode.slice(-1).toLowerCase(), bubbles: true, cancelable: true };
+        window.dispatchEvent(new KeyboardEvent('keydown', init));
+        window.dispatchEvent(new KeyboardEvent('keyup', init));
+      }
+    }, code);
+    await expectAngle(canvas, angle);
+    // Keep observing the running scene after the burst. A queued rotation
+    // must not start after the initial transition has settled.
+    const steps = Number(await canvas.getAttribute('data-physics-steps'));
+    await expect.poll(async () => Number(await canvas.getAttribute('data-physics-steps')))
+      .toBeGreaterThanOrEqual(steps + 90);
+    await expectAngle(canvas, angle);
+  }
 
   await page.keyboard.press('e');
   await page.keyboard.press('q');
-  await expectAngle(canvas, 2);
+  await expectAngle(canvas, 3);
 
   await page.keyboard.down('e');
   await page.keyboard.down('e'); // Auto-repeat is deliberately ignored.
   await page.keyboard.up('e');
-  await expectAngle(canvas, 3);
+  await expectAngle(canvas, 0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -41,12 +41,35 @@ describe('D02-T01 quarter-turn camera mathematics', () => {
     expect(settle(requestTurn(partiallyRotated, -1)).current).toBe(0);
   });
 
-  it('accumulates quick presses and never snaps to a new target on input', () => {
-    let state = advanceRotation(requestTurn({ current: 0, target: 0 }, 1), 1 / 60);
+  it.each([-1, 1] as const)('does not queue rapid presses in direction %i', (direction) => {
+    let state = requestTurn({ current: 0, target: 0 }, direction);
+    // A burst can arrive before the first rendered frame.
+    for (let i = 0; i < 50; i++) state = requestTurn(state, direction);
+    expect(state.current).toBe(0);
+    expect(state.target).toBe(direction);
+    state = advanceRotation(state, 1 / 60);
     const before = state.current;
-    state = requestTurn(requestTurn(state, 1), 1);
+    for (let i = 0; i < 50; i++) state = requestTurn(state, direction);
     expect(state.current).toBe(before);
-    expect(state.target).toBe(3);
+    expect(state.target).toBe(direction);
+    const finished = settle(state);
+    expect(finished.current).toBe(normalizeTurn(direction));
+    expect(advanceRotation(finished, 1)).toEqual(finished);
+    // Once settled, another deliberate press must still work.
+    expect(settle(requestTurn(finished, direction)).current).toBe(normalizeTurn(2 * direction));
+  });
+
+  it('reverses an active turn without accumulating alternating requests', () => {
+    let state = advanceRotation(requestTurn({ current: 3, target: 3 }, 1), 0.05);
+    const before = state.current;
+    for (let i = 0; i < 20; i++) {
+      state = requestTurn(state, -1);
+      expect(state.current).toBe(before);
+      expect(state.target).toBe(3);
+      state = requestTurn(state, 1);
+      expect(state.target).toBe(4);
+    }
+    state = requestTurn(state, -1);
     expect(settle(state).current).toBe(3);
   });
 

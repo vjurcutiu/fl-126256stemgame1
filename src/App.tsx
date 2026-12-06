@@ -51,12 +51,13 @@ function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
         <RenderBoundary onFailure={markFailed}>
           <Canvas
             orthographic
+            shadows
             camera={sceneConfig.camera}
             dpr={touch.enabled ? [1, 1.25] : [1, 1.5]}
             frameloop="always"
             fallback={<RenderError />}
           >
-            <WarehouseScene onReady={markReady} build={build} reset={reset} camera={camera} touch={touch.input} mode={mode} />
+            <WarehouseScene onReady={markReady} build={build} reset={reset} camera={camera} touch={touch.input} mode={mode} lightingProfile={touch.enabled ? 'touch' : 'desktop'} />
           </Canvas>
         </RenderBoundary>
       </div>

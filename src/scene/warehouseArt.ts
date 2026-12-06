@@ -143,7 +143,7 @@ function overheadArt(): ArtBox[] {
     result.push({ id: 'overhead:' + id, position, size, finish, section: 'overhead' });
   for (const x of [-4, -2, 0, 2, 4]) {
     add('rafter-' + x, [x, 4.65, 0], [0.19, 0.25, depth], 'steel');
-    // Fixture geometry, not an actual light source yet (G04).
+    // G04 selects a bounded subset of these actual fixture positions for lighting.
     for (const z of [-2.5, 2.5]) {
       add('fixture-housing-' + x + ':' + z, [x, 4.45, z], [0.38, 0.15, 1.22], 'trim');
       add('fixture-lens-' + x + ':' + z, [x, 4.365, z], [0.29, 0.02, 1.10], 'fixture');

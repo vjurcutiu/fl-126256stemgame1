@@ -311,6 +311,12 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   await page.goto('/#/play');
   const canvas = await gameReady(page);
   await expect(canvas).toHaveAttribute('data-warehouse-art', 'g03');
+  await expect(canvas).toHaveAttribute('data-lighting-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-lighting-profile', 'touch');
+  await expect(canvas).toHaveAttribute('data-lighting-shadow-map-size', '1024x1024');
+  await expect(canvas).toHaveAttribute('data-lighting-shadow-lights', '1');
+  await expect(canvas).toHaveAttribute('data-lighting-fixture-lights', '2');
+  const shadowMap = await canvas.getAttribute('data-lighting-shadow-map-id');
   await expect(canvas).toHaveAttribute('data-art-architecture', 'cutaway');
   await expect(canvas).toHaveAttribute('data-art-texture-count', '8');
   const changeView = page.getByRole('button', { name: 'Switch camera view' });
@@ -336,6 +342,8 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
     return Math.abs(width - element.clientWidth) <= 1 && Math.abs(height - element.clientHeight) <= 1;
   })).toBe(true);
   await expect(canvas).toHaveAttribute('data-driver-fork-tips-framed', 'true');
+  await expect(canvas).toHaveAttribute('data-lighting-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-lighting-shadow-map-id', shadowMap!);
   await testInfo.attach('G01-phone-driver', { body: await page.screenshot(), contentType: 'image/png' });
   await expect(page.getByTestId('movement-thumbstick')).toBeVisible();
   await changeView.tap();
@@ -348,6 +356,7 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   await expect(right).toBeEnabled();
   await expect(canvas).toHaveAttribute('data-reset-epoch', epoch!);
   await expect(canvas).toHaveAttribute('data-visual-build', build!);
+  await expect(canvas).toHaveAttribute('data-lighting-shadow-map-id', shadowMap!);
   await assertLayout(page, canvas);
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

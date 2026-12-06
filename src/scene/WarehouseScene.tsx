@@ -7,13 +7,15 @@ import type { TouchInput } from '../touch/TouchInput';
 import { CameraController } from './CameraController';
 import { sceneConfig } from './config';
 import { WarehouseEnvironment } from './WarehouseEnvironment';
+import { WarehouseLightRig } from './WarehouseLightRig';
+import type { LightingProfile } from './warehouseLighting';
 import { useWarehouseTextures } from './warehouseTextures';
 import { CargoPhysics } from '../physics/CargoPhysics';
 import type { ForkliftBuildV1 } from '../vehicle/assets/catalog';
 
-export function WarehouseScene({ onReady, build, reset, camera, touch, mode }: {
+export function WarehouseScene({ onReady, build, reset, camera, touch, mode, lightingProfile }: {
   onReady: () => void; build: ForkliftBuildV1; reset: SceneResetSignal;
-  camera: CameraTurnSignal; touch: TouchInput; mode: CameraMode;
+  camera: CameraTurnSignal; touch: TouchInput; mode: CameraMode; lightingProfile: LightingProfile;
 }) {
   const { background } = sceneConfig;
   const textures = useWarehouseTextures();
@@ -25,8 +27,7 @@ export function WarehouseScene({ onReady, build, reset, camera, touch, mode }: {
   return (
     <>
       <color attach="background" args={[background]} />
-      <hemisphereLight args={['#fff5df', '#657485', 2]} />
-      <directionalLight position={[5, 9, 6]} intensity={2.2} />
+      <WarehouseLightRig profile={lightingProfile} build={build} vehicle={vehicle} carriage={carriage} cargoRoots={cargoRoots} />
       <WarehouseEnvironment textures={textures} walls={walls} overhead={overhead} />
       <CargoPhysics onReady={onReady} reset={reset} build={build} touch={touch} vehicleRoot={vehicle} carriageRoot={carriage} cargoRoots={cargoRoots} textures={textures} />
       <CameraController reset={reset} turns={camera} mode={mode} vehicle={vehicle} carriage={carriage} cargoRoots={cargoRoots} walls={walls} overhead={overhead} />

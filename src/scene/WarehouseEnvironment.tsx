@@ -11,6 +11,7 @@ import {
 } from './warehouseArt';
 import type { ArtBox, ArtFinish } from './warehouseArt';
 import type { WarehouseTextures } from './warehouseTextures';
+import { staticCastsShadow, warehouseEmissive } from './warehouseLighting';
 
 function StaticSurface({ box, textures }: { box: StaticBoxSpec; textures: WarehouseTextures }) {
   const surface = staticSurface(box);
@@ -18,7 +19,7 @@ function StaticSurface({ box, textures }: { box: StaticBoxSpec; textures: Wareho
     // BoxGeometry face 2 is +Y. Its UVs map +X right and +Z down,
     // matching the floor-plan artwork exactly. No overlay or changed floor.
     return (
-      <mesh name={box.id} position={box.position} userData={{ physicalSurface: box.id }}>
+      <mesh name={box.id} position={box.position} userData={{ physicalSurface: box.id }} receiveShadow>
         <boxGeometry args={box.size} />
         {[0, 1, 2, 3, 4, 5].map((face) => (
           <meshStandardMaterial key={face} attach={'material-' + face}
@@ -29,7 +30,7 @@ function StaticSurface({ box, textures }: { box: StaticBoxSpec; textures: Wareho
     );
   }
   return (
-    <mesh name={box.id} position={box.position} userData={{ physicalSurface: box.id }}>
+    <mesh name={box.id} position={box.position} userData={{ physicalSurface: box.id }} castShadow={staticCastsShadow(box.id)} receiveShadow>
       <boxGeometry args={box.size} />
       <meshStandardMaterial color={surface.color} map={textures[surface.texture]}
         roughness={surface.roughness} metalness={surface.metalness} />
@@ -40,7 +41,7 @@ function StaticSurface({ box, textures }: { box: StaticBoxSpec; textures: Wareho
 export function CargoSurface({ part, textures }: { part: CargoPart; textures: WarehouseTextures }) {
   const surface = cargoSurface(part);
   return (
-    <mesh name={part.id} position={part.position} userData={{ physicalCargoPart: part.id }}>
+    <mesh name={part.id} position={part.position} userData={{ physicalCargoPart: part.id }} castShadow receiveShadow>
       <boxGeometry args={part.size} />
       <meshStandardMaterial color={surface.color} map={textures[surface.texture]}
         roughness={surface.roughness} metalness={surface.metalness} />
@@ -74,10 +75,11 @@ function ArtBatch({ finish, boxes, textures }: { finish: ArtFinish; boxes: reado
   const metal = ['steel', 'trim', 'door', 'doorSlat', 'pipe', 'vent', 'roof'].includes(finish);
   return (
     <instancedMesh ref={ref} name={'art-' + finish} args={[undefined, undefined, boxes.length]}
-      userData={{ architectureInstances: boxes.length }}>
+      castShadow={false} receiveShadow userData={{ architectureInstances: boxes.length }}>
       <boxGeometry args={[1, 1, 1]} />
       <meshStandardMaterial color={ART_PALETTE[finish]} map={finish === 'sign' ? textures.sign : null}
-        roughness={metal ? 0.65 : finish === 'glass' ? 0.36 : 0.88} metalness={metal ? 0.24 : 0.02} />
+        roughness={metal ? 0.65 : finish === 'glass' ? 0.36 : 0.88} metalness={metal ? 0.24 : 0.02}
+        {...warehouseEmissive(finish)} />
     </instancedMesh>
   );
 }

@@ -97,6 +97,8 @@ test('G03-T03 rendered warehouse cutaways, textured surfaces and stable resource
 test('G03-T04 textured pallet stays on real lift/placement support surfaces', async ({ page }) => {
   test.setTimeout(90_000);
   const canvas = await ready(page);
+  await expect(canvas).toHaveAttribute('data-lighting-ready', 'true');
+  const shadowMap = await canvas.getAttribute('data-lighting-shadow-map-id');
   await expect.poll(async () => Math.abs(await number(canvas, 'pallet-y') - 0.43)).toBeLessThan(0.045);
   await page.keyboard.down('Shift');
   try {
@@ -124,5 +126,7 @@ test('G03-T04 textured pallet stays on real lift/placement support surfaces', as
   } finally { await page.keyboard.up('Shift'); }
   await expect.poll(async () => Math.abs(await number(canvas, 'pallet-y') - 0.43)).toBeLessThan(0.05);
   await expect(canvas).toHaveAttribute('data-reset-epoch', '0');
+  await expect(canvas).toHaveAttribute('data-lighting-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-lighting-shadow-map-id', shadowMap!);
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

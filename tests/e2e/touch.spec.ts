@@ -69,7 +69,7 @@ async function assertLayout(page: Page, canvas: Locator) {
   expect(stage!.width).toBeGreaterThan(100);
   expect(stage!.height).toBeGreaterThan(100);
   const buttons = page.getByTestId('warehouse').getByRole('button');
-  expect(await buttons.count()).toBe(7);
+  expect(await buttons.count()).toBe(8);
   const stick = page.getByTestId('movement-thumbstick');
   const stickBounds = await stick.boundingBox();
   expect(stickBounds).not.toBeNull();
@@ -303,5 +303,42 @@ test('M05-T04 progressive touch speed, live drag, dead zone and recenter', async
     await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
     await expect(canvas).toHaveAttribute('data-drive-steer', '0');
   } finally { await cdp.detach(); }
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('G01-T05 mobile camera mode switching keeps touch controls and the current world', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.goto('/#/play');
+  const canvas = await gameReady(page);
+  const changeView = page.getByRole('button', { name: 'Switch camera view' });
+  const left = page.getByRole('button', { name: 'Rotate camera left' });
+  const right = page.getByRole('button', { name: 'Rotate camera right' });
+  const epoch = await canvas.getAttribute('data-reset-epoch');
+  const build = await canvas.getAttribute('data-visual-build');
+  await changeView.tap();
+  await expect(canvas).toHaveAttribute('data-camera-mode', 'third-person');
+  await expect(canvas).toHaveAttribute('data-camera-projection', 'perspective');
+  await expect(left).toBeDisabled();
+  await expect(right).toBeDisabled();
+  await changeView.tap();
+  await expect(canvas).toHaveAttribute('data-camera-mode', 'first-person');
+  await expect(canvas).toHaveAttribute('data-camera-hidden-parts', '2');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(canvas).toHaveAttribute('data-camera-mode', 'first-person');
+  await expect.poll(() => canvas.evaluate((element) => {
+    const [width, height] = (element.getAttribute('data-camera-viewport') ?? '').split('x').map(Number);
+    return Math.abs(width - element.clientWidth) <= 1 && Math.abs(height - element.clientHeight) <= 1;
+  })).toBe(true);
+  await testInfo.attach('G01-phone-driver', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(page.getByTestId('movement-thumbstick')).toBeVisible();
+  await changeView.tap();
+  await expect(canvas).toHaveAttribute('data-camera-mode', 'isometric');
+  await expect(canvas).toHaveAttribute('data-camera-hidden-parts', '0');
+  await expect(canvas).toHaveAttribute('data-camera-framed', 'true');
+  await expect(left).toBeEnabled();
+  await expect(right).toBeEnabled();
+  await expect(canvas).toHaveAttribute('data-reset-epoch', epoch!);
+  await expect(canvas).toHaveAttribute('data-visual-build', build!);
+  await assertLayout(page, canvas);
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

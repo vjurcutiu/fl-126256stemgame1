@@ -3,6 +3,8 @@ import { Thumbstick } from './Thumbstick';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { HoldCode, TouchInput } from './TouchInput';
 import type { CameraTurnSignal } from '../scene/cameraTurnSignal';
+import { CAMERA_LABELS } from '../scene/cameraViews';
+import type { CameraMode } from '../scene/cameraViews';
 import type { SceneResetSignal } from '../scene/resetSignal';
 
 interface HoldButtonProps {
@@ -58,17 +60,21 @@ function actionKey(event: KeyboardEvent<HTMLButtonElement>) {
   if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
 }
 
-export function TouchToolbar({ input, camera, reset, ready }: {
+export function TouchToolbar({ input, camera, reset, ready, mode, onCycleCamera }: {
   input: TouchInput; camera: CameraTurnSignal; reset: SceneResetSignal; ready: boolean;
+  mode: CameraMode; onCycleCamera: () => void;
 }) {
   return (
     <header className="touch-toolbar" aria-label="Warehouse actions">
       <a className="touch-workshop-link" href="#/workshop">Workshop</a>
       <div className="touch-camera-buttons" role="group" aria-label="Camera">
         <button type="button" aria-label="Rotate camera left" onKeyDown={actionKey}
-          onClick={() => camera.request(-1)} disabled={!ready}>↶</button>
+          onClick={() => camera.request(-1)} disabled={!ready || mode !== 'isometric'}>↶</button>
+        <button type="button" className="touch-view-switch" aria-label="Switch camera view"
+          title={CAMERA_LABELS[mode].name} onKeyDown={actionKey}
+          onClick={onCycleCamera} disabled={!ready}>{CAMERA_LABELS[mode].short}</button>
         <button type="button" aria-label="Rotate camera right" onKeyDown={actionKey}
-          onClick={() => camera.request(1)} disabled={!ready}>↷</button>
+          onClick={() => camera.request(1)} disabled={!ready || mode !== 'isometric'}>↷</button>
       </div>
       <button type="button" className="touch-reset" aria-label="Reset level" onKeyDown={actionKey}
         onClick={() => { input.clear(); reset.request('manual'); }} disabled={!ready}>Reset</button>

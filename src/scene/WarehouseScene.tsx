@@ -1,3 +1,6 @@
+import { useRef } from 'react';
+import type { Group } from 'three';
+import type { CameraMode } from './cameraViews';
 import type { SceneResetSignal } from './resetSignal';
 import type { CameraTurnSignal } from './cameraTurnSignal';
 import type { TouchInput } from '../touch/TouchInput';
@@ -23,11 +26,12 @@ function Box({ position, size, color }: BoxProps) {
   );
 }
 
-export function WarehouseScene({ onReady, build, reset, camera, touch }: {
+export function WarehouseScene({ onReady, build, reset, camera, touch, mode }: {
   onReady: () => void; build: ForkliftBuildV1; reset: SceneResetSignal;
-  camera: CameraTurnSignal; touch: TouchInput;
+  camera: CameraTurnSignal; touch: TouchInput; mode: CameraMode;
 }) {
   const { floor, background } = sceneConfig;
+  const vehicle = useRef<Group>(null);
   return (
     <>
       <color attach="background" args={[background]} />
@@ -37,8 +41,8 @@ export function WarehouseScene({ onReady, build, reset, camera, touch }: {
         <Box key={box.id} position={box.position} size={box.size} color={box.color} />
       ))}
       <gridHelper args={[10, 10, '#748c98', '#899da7']} position={[0, floor.top + 0.005, 0]} />
-      <CargoPhysics onReady={onReady} reset={reset} build={build} touch={touch} />
-      <CameraController reset={reset} turns={camera} />
+      <CargoPhysics onReady={onReady} reset={reset} build={build} touch={touch} vehicleRoot={vehicle} />
+      <CameraController reset={reset} turns={camera} mode={mode} vehicle={vehicle} />
     </>
   );
 }

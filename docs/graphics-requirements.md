@@ -1,0 +1,70 @@
+# Camera, lighting and environmental expansion — G01–G08
+
+**Decision (2026-12-06):** the owner approved the camera, lighting and environmental feature list, except ENV-06/G06 forklift asset refinement because that work was performed separately in Codex. The repository at approval (11067b0e026d6b7cdc22dd1e7a27263491825f55) has the refined procedural mesh geometry and shared renderer. Preserve those assets. This plan expands D07/D08 and their D09 acceptance; it does not add levels, objectives, collision geometry changes, native apps or extra game modes.
+
+**Status:** G01 implemented, targeted unit/browser tests authored; execution and visual acceptance pending. G02–G05/G07–G08 planned. G06 excluded from this work, not a claim that the external asset changes passed regression.
+
+## Feature register (25 active features)
+
+| ID | Feature | Implementation contract |
+| --- | --- | --- |
+| CAM-01 | Isometric view | Original four-angle orthographic rig, default, same fit and bounded rotation. |
+| CAM-02 | Third-person view | Perspective chase follows real vehicle pose behind and above. |
+| CAM-03 | First-person view | Vehicle-relative driver eye, visible working forks, no change to physical cabin/mast. |
+| CAM-04 | Camera switching | V and view button cycle three rigs; same Canvas/world, held controls and saved build. |
+| CAM-05 | Camera collision avoidance | Chase pulls in before static/dynamic obstructions, restores distance safely; no collider changes. |
+| CAM-06 | Camera smoothing | Frame-rate-independent chase damping, snap on reset/mode entry, no first-person lag; refine obstruction recovery and transitions. |
+| CAM-07 | Cabin visibility | Driver-only reversible cutaway of opaque cabin and mast; verify each existing build, refine visibility without reauthoring assets. |
+| CAM-08 | Mobile camera controls | Touch-size mode button, overview rotation retained, perspective projection adapts to viewport. |
+| LGT-01 | Global ambient lighting | Balanced fill/key illumination, readable cargo and working surfaces. |
+| LGT-02 | Dynamic shadows | Real moving truck/forks/cargo shadows; bounded shadow map and caster budget. |
+| LGT-03 | Ambient occlusion | Efficient contact/depth shading, scalable by quality; distinguish approximations from real screen-space/baked AO. |
+| LGT-04 | Industrial overhead lighting | Visible fixtures with selective efficient local illumination. |
+| LGT-05 | Natural lighting | Skylight/window daylight cues and directional soft light, no need to change collision footprint. |
+| LGT-06 | Forklift headlights | Vehicle-attached forward light pair, quality-aware, no asset mesh redesign. |
+| LGT-07 | Emissive materials | Preserve existing authored emissive variants; make their effects readable and add environmental indicators. |
+| LGT-08 | Environment reflections | Locally authored/approved environment reflection source, bounded resource lifecycle. |
+| LGT-09 | Cinematic tone mapping | Consistent exposure/color contrast across views and devices. |
+| LGT-10 | Baked static lighting | Use precomputed lighting/contact shading where practical; verify actual technique and cost. |
+| ENV-01 | Warehouse architecture | Industrial structural styling, windows, ceiling/fixtures; view-aware occlusion/cutaway. No new solid-looking uncollidable obstacles in playable paths. |
+| ENV-02 | Detailed floor | Concrete-like finish and safety/loading markings on original floor. |
+| ENV-03 | Detailed shelving | Refine storage racks without moving support surfaces or colliders. |
+| ENV-04 | Cargo visual improvements | Pallet/crate materials and surface details follow real body transforms; preserve channels/contact planes. |
+| ENV-05 | Environmental decorations | Pipes, ventilation, signs and non-obstructive industrial detail. |
+| ENV-07 | Graphics quality settings | Low/Medium/High presets; device-aware default, manual selection, no gameplay changes. |
+| ENV-08 | Mobile optimization | Efficient geometry, materials, shadows, DPR and lighting; measure on actual hardware. |
+
+ENV-06 forklift asset refinement is explicitly excluded. Keep existing stable catalog IDs, mount geometry, mesh adapters and provenance. The lighting system may illuminate the existing forklift; do not redesign its assets.
+
+## Implementation batches
+
+| Batch | Scope | Status and acceptance |
+| --- | --- | --- |
+| G01 — Camera architecture | CAM-01–04, base CAM-06/07/08 | Implemented: one canvas and world, perspective follow, driver cutaway, desktop/mobile cycling, reset and resize behavior. Tests G01-T01–05 added, pending execution. |
+| G02 — Camera refinement | CAM-05–07 | Planned: obstruction handling near walls/shelves and moving cargo, smooth recovery, readable driver view for each cabin and lift extreme; inspect all views and device orientations. |
+| G03 — Warehouse art | ENV-01–05 | Planned: view-aware architecture, detailed floor/shelves/cargo/decorations, no physical changes. Compare all existing collider/support geometry before/after; screenshot and contact regression. |
+| G04 — Lighting foundation | LGT-01,02,04,05,07 | Planned: quality-aware main lighting/shadows, warehouse fixtures/daylight and emissive readability. Verify shadows follow actual transforms. |
+| G05 — Advanced lighting | LGT-03,06,08,09,10 | Planned: headlights, contact shading/AO, reflections, exposure and feasible baked static illumination. Preserve performance budget and resource cleanup. |
+| G06 — Forklift asset refinement | ENV-06 | **Excluded by owner.** Existing Codex changes retained. No additional model redesign. |
+| G07 — Graphics scalability | ENV-07–08 | Planned: Low/Medium/High, adaptive device defaults and profiling; preserve all views and controls. |
+| G08 — Validation | All active features | Planned: complete regression, visual review, real desktop/mobile measurements, C06/M04 evidence, Codex exploratory and D09 release gates. |
+
+## G01 behavior
+
+- Default overview remains unchanged; Q/E and existing mobile arrow buttons retain the original two-quarter-turn buffer. While a perspective mode is selected, overview rotation controls are inactive; the overview angle is retained. V and one visible view button cycle modes.
+- Shared active perspective camera follows the actual post-physics vehicle group. Chase eye starts at local [-3.65, 2.45, 0], looking toward [0.95, 0.75, 0]; driver eye is [-0.12, 1.26, 0], looking toward [3, 0.57, 0]. Units metres, +X forward. Chase uses damped position; first person has no positional lag.
+- First-person cutaway hides only the cabin mount group and common mast render group, because the current opaque shells and mast blockout obstruct the sightline. It restores them when leaving first person. It is a functional driver-perspective approximation, not a fully modeled cockpit interior. All physical shapes, fork rendering, wheel motion and cargo remain unchanged. No forklift asset files edited.
+- View changes do not remount Canvas, change the build, or restart physics. Reset snaps the current rig and clears overview rotation; selected camera mode remains until the next level entry. Returning from the workshop starts in overview.
+- Perspective FOV widens modestly for portrait. Only overview advertises full-warehouse framing. Chase collision avoidance, view-aware tall architecture, detailed cockpit treatment and lighting are not complete in G01.
+
+## Acceptance and evidence
+
+G01-T01: unit camera cycle, +X local-to-world transformation, camera offsets, aspect-aware FOV, damping.
+G01-T02: unit reversible visibility cutaway for all three cabin IDs.
+G01-T03: desktop browser keyboard/button camera switching during driving, preserved lift/cargo/world/canvas/build, reset, original overview angle and screenshots.
+G01-T04: browser selected Classic, Monster and Robot builds, actual mounted signature, first-person cutaway and workshop return.
+G01-T05: mobile browser mode buttons, overview controls, orientation resize, retained build and physics, existing touch layout.
+
+Retain all original D01–D06/C01–C06/M01–M05 tests. Do not relax physics thresholds or alter accepted asset IDs to pass. Use `make dev` / `make dev-lan` for hands-on checks, `make test` and fl-validator as appropriate for full regression. Record exact commit, browser/device, representative screenshots, actual frame intervals, draw calls, triangles and resource stability. Final D09 acceptance remains pending until evidence is recorded. Do not dispatch Actions without explicit authorization.
+
+A dependency-free execution probe of the actual camera math and cutaway logic (TypeScript annotations removed for execution) passed 1,076 assertions, including 128 vehicle headings for both perspective rigs, camera cycling, portrait FOV, damping, reversible cabin visibility and byte-identical verification of 29 existing vehicle, physics, camera-math and workshop source files. This is not a full TypeScript, Three.js rendering, browser or physics pass. Those checks remain pending.

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
 async function openScene(page: Page) {
-  const response = await page.goto('/');
+  const response = await page.goto('/#/play');
   expect(response?.ok()).toBe(true);
   const warehouse = page.getByTestId('warehouse');
   await expect(warehouse).toHaveAttribute('data-scene-ready', 'true');

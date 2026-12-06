@@ -1,6 +1,6 @@
 # Customization workshop — requirements and implementation batches
 
-**Status:** C01–C03 implemented; all 15 procedural asset designs are selectable. Full automated and visual acceptance pending. C04–C06 remain planned. See [C01](C01-status.md), [C02](C02-status.md) and [C03 implementation record](C03-status.md).
+**Status:** C01–C04 implemented; all 15 procedural assets are selectable, the build persists locally, and the workshop is the default entry. Full automated and visual acceptance pending. C05–C06 remain planned. See [C01](C01-status.md), [C02](C02-status.md), [C03](C03-status.md) and [C04 implementation record](C04-status.md).
 
 **Decision:** The owner accepted the playable forklift module on 2026-12-06 and requested five groups of interchangeable, cool/funny visual parts, three variants per group. This extends the original pre-contract desktop demo; it is not a claim that the Upwork client explicitly required this expansion. Follow the [main requirements](../REQUIREMENTS.md) and [fl-prod process](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
 
@@ -154,11 +154,11 @@ Acceptance:
 ### C04 — Persistence and gameplay integration
 **Complexity:** Moderate to high. **Dependencies:** C03. **Features:** C-F09, C-F10, C-F02–C-F08.
 
-- [ ] Save and restore versioned build configuration with defensive validation; add Reset build.
-- [ ] Make workshop the default entry, retain direct gameplay route; update existing test navigation explicitly.
-- [ ] Render the selected assets in the warehouse with real transforms, ensure R preserves build, return to workshop and start a fresh scene.
-- [ ] Guarantee current input handlers, physics cleanup and readiness do not leak across screens.
-- [ ] Preserve the accepted gameplay/physics implementation unchanged.
+- [x] Save and restore versioned build configuration with defensive validation; add Reset build.
+- [x] Make workshop the default entry, retain direct gameplay route; update existing test navigation explicitly.
+- [x] Render the selected assets in the warehouse with real transforms, ensure R preserves build, return to workshop and start a fresh scene (execution pending).
+- [x] Preserve screen-specific mount/unmount cleanup and readiness; add regression tests for navigation and storage (execution pending).
+- [x] Preserve the accepted gameplay/physics implementation unchanged.
 
 Acceptance:
 - C04-T01 (unit): serialization round trip, missing/invalid data, wrong-slot values, unsupported schema version and storage failures.

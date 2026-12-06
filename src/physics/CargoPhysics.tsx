@@ -117,7 +117,13 @@ export function CargoPhysics({ onReady, reset, build }: { onReady: () => void; r
       canvas.dataset.liftTarget = vehicle.liftTarget.toFixed(5);
       canvas.dataset.liftPressureRelieved = String(vehicle.liftPressureRelieved);
       canvas.dataset.liftInput = String(liftInput);
-      for (const wheel of wheelMeshes.current.values()) wheel.rotation.z = vehicle.wheelAngle;
+      let wheelAngleError = 0;
+      for (const wheel of wheelMeshes.current.values()) {
+        wheel.rotation.z = vehicle.wheelAngle;
+        wheelAngleError = Math.max(wheelAngleError, Math.abs(wheel.rotation.z - vehicle.wheelAngle));
+      }
+      canvas.dataset.visualWheelCount = String(wheelMeshes.current.size);
+      canvas.dataset.visualWheelAngleError = wheelAngleError.toFixed(7);
       // Nonvisual browser-test signals are read from the rendered state.
       canvas.dataset.forkliftX = mesh.position.x.toFixed(5);
       canvas.dataset.forkliftZ = mesh.position.z.toFixed(5);

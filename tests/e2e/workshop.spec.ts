@@ -71,7 +71,7 @@ test('C01-T02 scene lifecycle, history and input cleanup', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/#/play');
   let canvas = await warehouseReady(page);
   await page.keyboard.down('w');
   await expect(canvas).toHaveAttribute('data-drive-throttle', '1');
@@ -195,7 +195,7 @@ test('C03-T03 all fifteen part options visibly change the mounted build', async 
       await testInfo.attach(id, { body: image, contentType: 'image/png' });
     }
   }
-  // Existing C02 in-memory handoff; persistence is a separate C04 contract.
+  // Current selected build must reach the actual warehouse assembly.
   const signature = selected.join('|');
   await workshop.getByRole('link', { name: 'Play in the warehouse' }).click();
   await warehouseReady(page, signature);
@@ -203,4 +203,120 @@ test('C03-T03 all fifteen part options visibly change the mounted build', async 
   await workshopReady(page, signature);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+const storageKey = 'stem-warehouse:forklift-build:v1';
+const mixedChoices = [
+  ['Wheels', 'wheels-neon'], ['Forks', 'forks-claw'], ['Cabin', 'cabin-robot'],
+  ['Body', 'body-space'], ['Rear', 'rear-battery'],
+] as const;
+const mixedSignature = mixedChoices.map((choice) => choice[1]).join('|');
+
+async function chooseMixed(page: Page) {
+  const workshop = page.getByTestId('workshop');
+  const canvas = workshop.locator('canvas');
+  for (const [label, id] of mixedChoices) {
+    await workshop.getByRole('tab', { name: label, exact: true }).click();
+    await workshop.locator('[data-asset-id="' + id + '"]').click();
+  }
+  await expect(canvas).toHaveAttribute('data-visual-build', mixedSignature);
+}
+
+async function expectStored(page: Page, signature: string) {
+  await expect.poll(() => page.evaluate((key) => {
+    const raw = localStorage.getItem(key);
+    if (!raw) return '';
+    const data = JSON.parse(raw);
+    if (data.version !== 1) return '';
+    return ['wheels', 'forks', 'cabin', 'body', 'rear'].map((slot) => data.slots[slot]).join('|');
+  }, storageKey)).toBe(signature);
+}
+
+test('C04-T02 / C04-T04 root workshop, persistence, reset, direct entry and round trip', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  let workshop = await workshopReady(page);
+  await expect(workshop.getByTestId('build-save-status')).toHaveText('Saved on this device');
+  await chooseMixed(page);
+  await expectStored(page, mixedSignature);
+
+  await page.reload();
+  workshop = await workshopReady(page, mixedSignature);
+  await workshop.getByRole('tab', { name: 'Rear', exact: true }).click();
+  await expect(workshop.locator('[data-asset-id="rear-battery"]')).toHaveAttribute('aria-pressed', 'true');
+  await workshop.getByRole('button', { name: 'Reset build', exact: true }).click();
+  await workshopReady(page);
+  await expectStored(page, classicSignature);
+  await page.reload();
+  workshop = await workshopReady(page);
+
+  await chooseMixed(page);
+  await expectStored(page, mixedSignature);
+  await workshop.getByRole('link', { name: 'Play in the warehouse' }).click();
+  let canvas = await warehouseReady(page, mixedSignature);
+  await page.keyboard.down('w');
+  await expect.poll(async () => Math.abs(Number(await canvas.getAttribute('data-forklift-wheel-angle')))).toBeGreaterThan(0.05);
+  await page.keyboard.up('w');
+  await expect(canvas).toHaveAttribute('data-visual-wheel-count', '4');
+  await expect(canvas).toHaveAttribute('data-visual-wheel-angle-error', '0.0000000');
+  await page.keyboard.press('r');
+  await expect(canvas).toHaveAttribute('data-reset-epoch', '1');
+  await expect(canvas).toHaveAttribute('data-visual-build', mixedSignature);
+  await expectStored(page, mixedSignature);
+
+  await page.getByRole('link', { name: 'Workshop', exact: true }).click();
+  workshop = await workshopReady(page, mixedSignature);
+  await workshop.getByRole('tab', { name: 'Rear', exact: true }).click();
+  await workshop.locator('[data-asset-id="rear-booster"]').click();
+  const updated = mixedSignature.replace('rear-battery', 'rear-booster');
+  await workshopReady(page, updated);
+  await expectStored(page, updated);
+  await workshop.getByRole('link', { name: 'Play in the warehouse' }).click();
+  canvas = await warehouseReady(page, updated);
+  await expect.poll(async () => Math.abs(Number(await canvas.getAttribute('data-forklift-x')) + 1.4)).toBeLessThan(0.03);
+  await expect(canvas).toHaveAttribute('data-lift-input', '0');
+  await page.goBack();
+  await workshopReady(page, updated);
+  await page.goForward();
+  await warehouseReady(page, updated);
+  await page.goto('/#/play');
+  await page.reload();
+  await warehouseReady(page, updated);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('C04-T01 corrupt stored build is repaired without discarding valid slots', async ({ page }) => {
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, JSON.stringify({ version: 1, slots: {
+      wheels: 'wheels-neon', forks: 'wheels-neon', body: 'body-space', rear: 'unknown',
+    } }));
+  }, storageKey);
+  await page.goto('/');
+  const repaired = 'wheels-neon|forks-classic|cabin-classic|body-space|rear-classic';
+  await workshopReady(page, repaired);
+  await expectStored(page, repaired);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('C04-T02 storage disabled still permits selection and gameplay', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('Storage unavailable', 'SecurityError'); },
+    });
+  });
+  await page.goto('/');
+  const workshop = await workshopReady(page);
+  await expect(workshop.getByTestId('build-save-status')).toHaveText('Session only · local storage unavailable');
+  await workshop.locator('[data-asset-id="wheels-monster"]').click();
+  const signature = classicSignature.replace('wheels-classic', 'wheels-monster');
+  await workshopReady(page, signature);
+  await workshop.getByRole('link', { name: 'Play in the warehouse' }).click();
+  await warehouseReady(page, signature);
+  await page.getByRole('link', { name: 'Workshop', exact: true }).click();
+  await workshopReady(page, signature);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

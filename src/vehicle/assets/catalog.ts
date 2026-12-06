@@ -92,7 +92,7 @@ function objectRecord(value: unknown): Record<string, unknown> | undefined {
     ? value as Record<string, unknown> : undefined;
 }
 
-// C04 will use this boundary for persisted JSON. Never interpret IDs as
+// Boundary for persisted JSON. Never interpret IDs as
 // file paths or URLs, and never accept unfinished assets as selections.
 export function sanitizeBuild(value: unknown): ForkliftBuildV1 {
   const record = objectRecord(value);

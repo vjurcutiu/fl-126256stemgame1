@@ -1,16 +1,35 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-async function openScene(page: Page) {
+const classicSignature = 'wheels-classic|forks-classic|cabin-classic|body-classic|rear-classic';
+
+async function openScene(page: Page, custom = false) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const response = await page.goto('/');
+  const response = await page.goto(custom ? '/#/workshop' : '/#/play');
   expect(response?.ok()).toBe(true);
+  let signature = classicSignature;
+  if (custom) {
+    const workshop = page.getByTestId('workshop');
+    await expect(workshop).toHaveAttribute('data-preview-ready', 'true');
+    const choices = [
+      ['Wheels', 'wheels-monster'], ['Forks', 'forks-brick'], ['Cabin', 'cabin-bubble'],
+      ['Body', 'body-brick'], ['Rear', 'rear-booster'],
+    ];
+    for (const [label, id] of choices) {
+      await workshop.getByRole('tab', { name: label, exact: true }).click();
+      await workshop.locator('[data-asset-id="' + id + '"]').click();
+    }
+    signature = choices.map((choice) => choice[1]).join('|');
+    await expect(workshop.locator('canvas')).toHaveAttribute('data-visual-build', signature);
+    await workshop.getByRole('link', { name: 'Play in the warehouse' }).click();
+  }
   const warehouse = page.getByTestId('warehouse');
   await expect(warehouse).toHaveAttribute('data-scene-ready', 'true');
   const canvas = warehouse.locator('canvas');
   await expect(canvas).toHaveAttribute('data-physics-ready', 'true');
-  return { canvas, errors };
+  await expect(canvas).toHaveAttribute('data-visual-build', signature);
+  return { canvas, errors, signature };
 }
 
 async function values(canvas: Locator, keys: string[]) {
@@ -104,9 +123,16 @@ async function alignX(
   }
 }
 
-test('D06-T01 keyboard-driven physical stacking, over-lowering and withdrawal', async ({ page }, testInfo) => {
-  test.setTimeout(120_000);
-  const { canvas, errors } = await openScene(page);
+for (const custom of [false, true]) {
+test(custom ? 'C04-T03 customized forklift full physical stacking and reset' : 'D06-T01 keyboard-driven physical stacking, over-lowering and withdrawal', async ({ page }, testInfo) => {
+  test.setTimeout(custom ? 180_000 : 120_000);
+  const { canvas, errors, signature } = await openScene(page, custom);
+  if (custom) {
+    await page.keyboard.press('e');
+    await expect(canvas).toHaveAttribute('data-camera-angle', '1');
+    await page.keyboard.press('q');
+    await expect(canvas).toHaveAttribute('data-camera-angle', '0');
+  }
   await expect.poll(async () => Math.abs(await value(canvas, 'pallet-y') - 0.43)).toBeLessThan(0.05);
   await alignX(page, canvas, async () => {
     const [pallet, truck] = await values(canvas, ['pallet-x', 'forklift-x']);
@@ -115,6 +141,8 @@ test('D06-T01 keyboard-driven physical stacking, over-lowering and withdrawal', 
   const [approachedPallet, approachedTruck] = await values(canvas, ['pallet-x', 'forklift-x']);
   expect(approachedPallet - approachedTruck).toBeGreaterThan(0.95);
   expect(approachedPallet - approachedTruck).toBeLessThan(1.56);
+  await expect(canvas).toHaveAttribute('data-visual-wheel-count', '4');
+  await expect(canvas).toHaveAttribute('data-visual-wheel-angle-error', '0.0000000');
 
   await page.keyboard.down('z');
   await expect.poll(() => value(canvas, 'lift-target')).toBeGreaterThanOrEqual(1.249);
@@ -188,7 +216,20 @@ test('D06-T01 keyboard-driven physical stacking, over-lowering and withdrawal', 
   expect(Math.abs(finalLoadX - finalBaseX)).toBeLessThan(0.23);
   await page.keyboard.up('Space');
   await expect(canvas).toHaveAttribute('data-reset-epoch', '0');
-  await testInfo.attach('D06-two-pallet-stack', { body: await canvas.screenshot(), contentType: 'image/png' });
+  await expect(canvas).toHaveAttribute('data-visual-build', signature);
+  await testInfo.attach(custom ? 'C04-customized-stack' : 'D06-two-pallet-stack', { body: await canvas.screenshot(), contentType: 'image/png' });
+  if (custom) {
+    await page.keyboard.press('r');
+    await expect(canvas).toHaveAttribute('data-reset-epoch', '1');
+    await expect(canvas).toHaveAttribute('data-visual-build', signature);
+    await expect.poll(async () => Math.abs(await value(canvas, 'forklift-x') + 1.4)).toBeLessThan(0.03);
+    await expect.poll(async () => Math.abs(await value(canvas, 'fork-height'))).toBeLessThan(0.04);
+    await page.getByRole('link', { name: 'Workshop', exact: true }).click();
+    const workshop = page.getByTestId('workshop');
+    await expect(workshop).toHaveAttribute('data-preview-ready', 'true');
+    await expect(workshop.locator('canvas')).toHaveAttribute('data-visual-build', signature);
+  }
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+}

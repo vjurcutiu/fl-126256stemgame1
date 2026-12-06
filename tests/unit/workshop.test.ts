@@ -3,15 +3,16 @@ import { screenFromHash } from '../../src/navigation';
 import { workshopCategories } from '../../src/workshop/categories';
 
 describe('C01 workshop foundation', () => {
-  it('preserves direct gameplay and recognizes the workshop route', () => {
-    for (const hash of ['', '#/play', '#/unknown']) expect(screenFromHash(hash)).toBe('warehouse');
-    expect(screenFromHash('#/workshop')).toBe('workshop');
+  it('defaults to the workshop and preserves explicit direct gameplay', () => {
+    for (const hash of ['', '#/workshop', '#/unknown', '#/play-extra']) expect(screenFromHash(hash)).toBe('workshop');
+    expect(screenFromHash('#/play')).toBe('warehouse');
   });
 
-  it('exposes five distinct categories with one default and two planned options each', () => {
+  it('exposes five distinct categories with three available options each', () => {
     expect(workshopCategories.map((category) => category.id)).toEqual(['wheels', 'forks', 'cabin', 'body', 'rear']);
     const names = workshopCategories.flatMap((category) => {
       expect(category.options).toHaveLength(3);
+      expect(category.options.every((asset) => asset.status === 'ready')).toBe(true);
       return category.options.map((option) => option.name);
     });
     expect(new Set(names).size).toBe(15);

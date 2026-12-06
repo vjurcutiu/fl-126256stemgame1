@@ -28,8 +28,11 @@ function PartIllustration({ slot }: { slot: WorkshopCategoryId }) {
   );
 }
 
-export function WorkshopScreen({ build, onSelect }: {
-  build: ForkliftBuildV1; onSelect: (slot: ForkliftSlot, id: string) => void;
+export function WorkshopScreen({ build, onSelect, onReset, savedLocally }: {
+  build: ForkliftBuildV1;
+  onSelect: (slot: ForkliftSlot, id: string) => void;
+  onReset: () => void;
+  savedLocally: boolean | null;
 }) {
   const [category, setCategory] = useState<WorkshopCategoryId>('wheels');
   const [view, setView] = useState(0);
@@ -58,7 +61,7 @@ export function WorkshopScreen({ build, onSelect }: {
           <span className="workshop-brand-mark" aria-hidden="true">K</span>
           <div><span className="workshop-brand-name">KUBOT</span><span className="workshop-brand-label">BUILD LAB</span></div>
         </div>
-        <a href="#/play" className="workshop-header-link">Back to warehouse <span aria-hidden="true">→</span></a>
+        <a href="#/play" className="workshop-header-link">Go to warehouse <span aria-hidden="true">→</span></a>
       </header>
       <section className="workshop-heading">
         <div>
@@ -131,7 +134,13 @@ export function WorkshopScreen({ build, onSelect }: {
               );
             })}
           </div>
-          <p className="workshop-hint">{readyCount === active.options.length ? 'Try another part or take your build into the warehouse.' : 'The classic build is ready to drive. More swappable designs are in development.'}</p>
+          <div className="workshop-build-actions">
+            <span className="workshop-save-status" role="status" data-testid="build-save-status">
+              {savedLocally === null ? 'Preparing build…' : savedLocally ? 'Saved on this device' : 'Session only · local storage unavailable'}
+            </span>
+            <button type="button" className="workshop-reset-build" onClick={onReset}>Reset build</button>
+          </div>
+          <p className="workshop-hint">{readyCount === active.options.length ? 'Try another part or take your build into the warehouse.' : 'More swappable designs are in development.'}</p>
           <a className="workshop-play" href="#/play"><span>Play in the warehouse</span><span aria-hidden="true">▶</span></a>
         </section>
       </div>

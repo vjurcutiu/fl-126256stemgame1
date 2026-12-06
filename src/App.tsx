@@ -6,6 +6,7 @@ import { RenderBoundary, RenderError } from './scene/RenderBoundary';
 import { screenFromHash } from './navigation';
 import { WorkshopScreen } from './workshop/WorkshopScreen';
 import { DEFAULT_BUILD, selectAsset } from './vehicle/assets/catalog';
+import { loadBuild, saveBuild } from './vehicle/assets/storage';
 import type { ForkliftBuildV1, ForkliftSlot } from './vehicle/assets/catalog';
 import './workshop/workshop.css';
 
@@ -38,10 +39,18 @@ function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
 
 export function App() {
   const [screen, setScreen] = useState(() => screenFromHash(window.location.hash));
-  const [build, setBuild] = useState<ForkliftBuildV1>(DEFAULT_BUILD);
+  const [build, setBuild] = useState<ForkliftBuildV1>(() => loadBuild());
+  const [savedLocally, setSavedLocally] = useState<boolean | null>(null);
   const chooseAsset = useCallback((slot: ForkliftSlot, id: string) => {
     setBuild((previous) => selectAsset(previous, slot, id));
   }, []);
+  const resetBuild = useCallback(() => setBuild(DEFAULT_BUILD), []);
+
+  // Save committed state, not inside a React updater. Storage failures
+  // never block preview, selection, navigation or gameplay.
+  useEffect(() => {
+    setSavedLocally(saveBuild(build));
+  }, [build]);
 
   useEffect(() => {
     const sync = () => setScreen(screenFromHash(window.location.hash));
@@ -53,6 +62,6 @@ export function App() {
   // Different component trees ensure only the active scene owns a canvas,
   // readiness flag and input listeners. Returning to play mounts fresh physics.
   return screen === 'workshop'
-    ? <WorkshopScreen build={build} onSelect={chooseAsset} />
+    ? <WorkshopScreen build={build} onSelect={chooseAsset} onReset={resetBuild} savedLocally={savedLocally} />
     : <WarehouseScreen build={build} />;
 }

@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test('D01-T01 / D01-T02 @smoke production scene renders directly', async ({ page }, testInfo) => {
+test('D01-T01 / D01-T02 @smoke production gameplay scene renders at direct entry', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
 
-  const response = await page.goto('/');
+  const response = await page.goto('/#/play');
   expect(response?.ok()).toBe(true);
 
   const warehouse = page.getByTestId('warehouse');

@@ -145,3 +145,8 @@
 
 .workshop-option-art { flex-basis: 62px; height: 48px; }
 .workshop-option-art svg { width: 58px; height: 43px; }
+
+.workshop-build-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.workshop-save-status { min-width: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.workshop-reset-build { flex-shrink: 0; border: 1px solid var(--line); background: #edf3ee; border-radius: 8px; padding: 8px 11px; font-size: 12px !important; font-weight: 750 !important; }
+.workshop-reset-build:hover { background: #dceae9; }

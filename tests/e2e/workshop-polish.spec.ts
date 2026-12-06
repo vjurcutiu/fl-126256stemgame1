@@ -203,6 +203,15 @@ test('C05-T03 demand rendering idles and repeated swaps stay within resource bud
   await observeIdle();
   const baseline = await rotateAndRecord();
   const measurements = [{ build: 'classic-initial', ...baseline }];
+  function expectBudget(measured: typeof baseline) {
+    expect(measured.drawCalls).toBeGreaterThan(0);
+    expect(measured.drawCalls).toBeLessThanOrEqual(320);
+    expect(measured.triangles).toBeGreaterThan(0);
+    expect(measured.triangles).toBeLessThanOrEqual(200_000);
+    expect(measured.geometries).toBeLessThanOrEqual(180);
+    expect(measured.textures).toBeLessThanOrEqual(8);
+  }
+
   for (let cycle = 0; cycle < 3; cycle++) {
     for (const [label, signature] of [['Monster', monster], ['Robot', robot], ['Classic', classic]]) {
       await workshop.getByRole('button', { name: label + ' preset', exact: true }).click();
@@ -214,15 +223,28 @@ test('C05-T03 demand rendering idles and repeated swaps stay within resource bud
       expect(await page.locator('canvas').count()).toBe(1);
       const measured = await rotateAndRecord();
       measurements.push({ build: label + '-' + cycle, ...measured });
-      expect(measured.drawCalls).toBeGreaterThan(0);
-      expect(measured.drawCalls).toBeLessThanOrEqual(320);
-      expect(measured.triangles).toBeGreaterThan(0);
-      expect(measured.triangles).toBeLessThanOrEqual(200_000);
-      expect(measured.geometries).toBeLessThanOrEqual(180);
-      expect(measured.textures).toBeLessThanOrEqual(8);
+      expectBudget(measured);
     }
   }
-  const last = measurements[measurements.length - 1];
+
+  const choices = [
+    ['Wheels', 'wheels-icebreaker'], ['Forks', 'forks-truss'], ['Cabin', 'cabin-bubble'],
+    ['Body', 'body-space'], ['Rear', 'rear-spool'],
+  ];
+  for (const [label, id] of choices) {
+    await workshop.getByRole('tab', { name: label, exact: true }).click();
+    await workshop.locator('[data-asset-id="' + id + '"]').click();
+  }
+  await expect(canvas).toHaveAttribute('data-visual-build', choices.map(([, id]) => id).join('|'));
+  const detailed = await rotateAndRecord();
+  expectBudget(detailed);
+  measurements.push({ build: 'maximum-triangles', ...detailed });
+
+  await workshop.getByRole('button', { name: 'Classic preset', exact: true }).click();
+  await expect(canvas).toHaveAttribute('data-visual-build', classic);
+  const last = await rotateAndRecord();
+  expectBudget(last);
+  measurements.push({ build: 'classic-after-baked-parts', ...last });
   expect(last.geometries).toBeLessThanOrEqual(baseline.geometries + 20);
   expect(last.textures).toBeLessThanOrEqual(baseline.textures + 2);
   // Report actual browser cadence without a hardware-dependent CI FPS gate.

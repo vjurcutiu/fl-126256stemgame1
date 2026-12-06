@@ -13,8 +13,8 @@ async function openScene(page: Page, custom = false) {
     const workshop = page.getByTestId('workshop');
     await expect(workshop).toHaveAttribute('data-preview-ready', 'true');
     const choices = [
-      ['Wheels', 'wheels-monster'], ['Forks', 'forks-brick'], ['Cabin', 'cabin-bubble'],
-      ['Body', 'body-brick'], ['Rear', 'rear-booster'],
+      ['Wheels', 'wheels-icebreaker'], ['Forks', 'forks-truss'], ['Cabin', 'cabin-bubble'],
+      ['Body', 'body-switchback'], ['Rear', 'rear-spool'],
     ];
     for (const [label, id] of choices) {
       await workshop.getByRole('tab', { name: label, exact: true }).click();

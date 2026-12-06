@@ -45,13 +45,13 @@ test('C01-T01 workshop preview, categories and navigation', async ({ page }) => 
     const panel = workshop.getByRole('tabpanel');
     await expect(panel.getByText(selected, { exact: true })).toBeVisible();
     await expect(panel.getByText('FITTED', { exact: true })).toHaveCount(1);
-    await expect(panel.getByText('FIT', { exact: true })).toHaveCount(2);
+    await expect(panel.getByText('FIT', { exact: true })).toHaveCount(5);
     const fitted = panel.getByRole('button', { name: new RegExp(selected) });
     await expect(fitted).toBeEnabled();
     await expect(fitted).toHaveAttribute('aria-pressed', 'true');
     await fitted.click();
     await expect(panel.locator('button:disabled')).toHaveCount(0);
-    await expect(panel.locator('[data-asset-thumbnail]')).toHaveCount(3);
+    await expect(panel.locator('[data-asset-thumbnail]')).toHaveCount(6);
   }
   const canvas = workshop.locator('canvas');
   await workshop.getByRole('button', { name: 'Rotate preview right' }).click();
@@ -150,35 +150,29 @@ test('C02-T03 shared default assembly follows gameplay reset, wheel and fork mot
   await workshopReady(page);
 });
 
-test('C03-T03 all fifteen part options visibly change the mounted build', async ({ page }, testInfo) => {
-  test.setTimeout(180_000);
+test('C03-T03 all thirty part options visibly change the mounted build', async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/#/workshop');
   const workshop = await workshopReady(page);
   const canvas = workshop.locator('canvas');
-  const choices = [
-    { label: 'Wheels', ids: ['wheels-classic', 'wheels-monster', 'wheels-neon'] },
-    { label: 'Forks', ids: ['forks-classic', 'forks-claw', 'forks-brick'] },
-    { label: 'Cabin', ids: ['cabin-classic', 'cabin-bubble', 'cabin-robot'] },
-    { label: 'Body', ids: ['body-classic', 'body-brick', 'body-space'] },
-    { label: 'Rear', ids: ['rear-classic', 'rear-battery', 'rear-booster'] },
-  ];
+  const labels = ['Wheels', 'Forks', 'Cabin', 'Body', 'Rear'];
   const selected = classicSignature.split('|');
-  for (let slot = 0; slot < choices.length; slot++) {
-    const choice = choices[slot];
-    await workshop.getByRole('tab', { name: choice.label, exact: true }).click();
+  for (const [slot, label] of labels.entries()) {
+    await workshop.getByRole('tab', { name: label, exact: true }).click();
     // Rotate to show rear-facing details when reviewing rear modules.
-    if (choice.label === 'Rear') {
+    if (label === 'Rear') {
       for (let i = 0; i < 4; i++) await workshop.getByRole('button', { name: 'Rotate preview right' }).click();
       await expect(canvas).toHaveAttribute('data-preview-yaw', '3.14159');
       await expect(canvas).toHaveAttribute('data-preview-moving', 'false');
     }
     const panel = workshop.getByRole('tabpanel');
-    await expect(panel.locator('button')).toHaveCount(3);
+    const buttons = panel.locator('[data-asset-id]');
+    await expect(buttons).toHaveCount(6);
     const images: Buffer[] = [];
-    for (const id of choice.ids) {
-      const button = panel.locator('[data-asset-id="' + id + '"]');
+    for (const button of await buttons.all()) {
+      const id = (await button.getAttribute('data-asset-id'))!;
       await expect(button).toBeEnabled();
       await button.click();
       selected[slot] = id;

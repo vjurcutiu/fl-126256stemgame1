@@ -11,6 +11,10 @@ import { AssetThumbnail } from './AssetThumbnail';
 import { resolveAsset } from '../vehicle/assets/catalog';
 import type { ForkliftBuildV1, ForkliftSlot } from '../vehicle/assets/catalog';
 
+const designCounts = workshopCategories.map(({ options }) => options.filter((option) => option.status === 'ready').length);
+const partCount = designCounts.reduce((sum, count) => sum + count, 0);
+const buildCount = designCounts.reduce((product, count) => product * count, 1);
+
 function PartIllustration({ slot }: { slot: WorkshopCategoryId }) {
   // Compact category icons; individual part cards use mesh miniatures.
   return (
@@ -127,7 +131,7 @@ export function WorkshopScreen({ build, onSelect, onReset, onPreset, savedLocall
           <h1>Build your forklift.</h1>
           <p>Mix five modules. Build something brilliant. Put it to work.</p>
         </div>
-        <span className="workshop-module-note">15 PARTS · 243 BUILDS</span>
+        <span className="workshop-module-note">{partCount} PARTS · {buildCount.toLocaleString('en-US')} BUILDS</span>
       </section>
       <div className="workshop-grid">
         <section className="workshop-preview" aria-label="Live forklift preview">
@@ -190,25 +194,27 @@ export function WorkshopScreen({ build, onSelect, onReset, onPreset, savedLocall
           </div>
           <div className="workshop-options" id="workshop-options" role="tabpanel" aria-labelledby={'workshop-tab-' + category}>
             <div className="workshop-options-heading"><h3>{active.label}</h3><span>{readyCount} designs available</span></div>
-            {active.options.map((option) => {
-              const fitted = option.id === build.slots[category];
-              const planned = option.status !== 'ready';
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={'workshop-option' + (fitted ? ' is-selected' : planned ? ' is-upcoming' : '')}
-                  disabled={planned}
-                  aria-pressed={fitted}
-                  data-asset-id={option.id}
-                  onClick={() => onSelect(category, option.id)}
-                >
-                  <span className="workshop-option-art"><AssetThumbnail asset={option}/></span>
-                  <span className="workshop-option-text"><strong>{option.name}</strong><span>{option.subtitle}</span></span>
-                  <span className="workshop-option-status">{fitted && <span aria-hidden="true" className="workshop-fitted-check">✓ </span>}<span>{fitted ? 'FITTED' : planned ? 'PLANNED' : 'FIT'}</span></span>
-                </button>
-              );
-            })}
+            <div className="workshop-option-list" key={category}>
+              {active.options.map((option) => {
+                const fitted = option.id === build.slots[category];
+                const planned = option.status !== 'ready';
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={'workshop-option' + (fitted ? ' is-selected' : planned ? ' is-upcoming' : '')}
+                    disabled={planned}
+                    aria-pressed={fitted}
+                    data-asset-id={option.id}
+                    onClick={() => onSelect(category, option.id)}
+                  >
+                    <span className="workshop-option-art"><AssetThumbnail asset={option}/></span>
+                    <span className="workshop-option-text"><strong>{option.name}</strong><span>{option.subtitle}</span></span>
+                    <span className="workshop-option-status">{fitted && <span aria-hidden="true" className="workshop-fitted-check">✓ </span>}<span>{fitted ? 'FITTED' : planned ? 'PLANNED' : 'FIT'}</span></span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="workshop-build-actions">
             <span className="workshop-save-status" role="status" data-testid="build-save-status">

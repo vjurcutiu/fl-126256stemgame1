@@ -156,7 +156,7 @@ Acceptance checks:
 
 ### Customization module — C01–C06
 
-The owner-approved next development module is documented in [customization requirements and batches](docs/customization-requirements.md). C01–C05 workshop, shared visual assembly, complete asset pack, persistence, gameplay integration and workshop polish are implemented; see [C05 status](docs/C05-status.md). It adds 15 original or properly licensed visual assets across five slots (243 possible builds), a workshop preview, persistence and gameplay handoff. This explicitly supersedes the earlier exclusion of player-facing customization. C01–C06 and M01–M05 precede final D07–D09 art, lighting and deployment.
+The [customization module](docs/customization-requirements.md) includes the workshop, shared visual assembly, persistence, and gameplay handoff. The original C03 set and the [Blender expansion](docs/blender-forklift-expansion.md) provide 30 visual assets across five slots, for 7,776 possible builds. [C05 status](docs/C05-status.md) records the workshop polish. C01–C06 and M01–M05 precede final D07–D09 art, lighting and deployment.
 
 ### Mobile and tablet module — M01–M05
 

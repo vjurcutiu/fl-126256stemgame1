@@ -33,7 +33,7 @@ describe('C04-T05 visual customization does not alter physical configuration', (
     for (const slot of FORKLIFT_SLOTS) {
       builds = builds.flatMap((build) => assetCatalog[slot].map((asset) => selectAsset(build, slot, asset.id)));
     }
-    expect(builds).toHaveLength(243);
+    expect(builds).toHaveLength(7776);
     // Materialize the same descriptor functions the renderer consumes.
     for (const build of builds) for (const slot of FORKLIFT_SLOTS) {
       const asset = resolveAsset(slot, build.slots[slot]);

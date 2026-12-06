@@ -6,7 +6,7 @@
 
 ## Scope
 
-- Same 15-part workshop, 243 combinations, persistence and Play/return on desktop, tablet and phone.
+- Same 30-part workshop, 7,776 combinations, persistence and Play/return on desktop, tablet and phone.
 - Automatic touch HUD when any coarse pointer is available or the window is <=700 CSS pixels wide. Existing desktop keyboard and camera shortcuts remain usable. No platform-specific duplicate physics or asset pack.
 - M05 replaces the original directional pad with a fixed-center circular analog thumbstick. Up/down requests proportional forward/reverse speed, left/right requests proportional vehicle-relative steering, and diagonals combine them. The 12% radial dead zone and 1.5-power curve provide fine low-speed travel; normalized magnitude is capped at one. Brake and fork holds remain separate, with independent pointer ownership. Precision is a toggle on touch devices; Shift remains a held keyboard modifier. Matching keyboard/analog axes saturate at the existing limits; opposite axes cancel proportionally. Brake overrides speed. Full stick displacement preserves the original maximum speeds and acceleration/braking rates.
 - Two camera turn buttons feed the same bounded rotation buffer as Q/E. Reset invokes the existing level-reset signal, retains the cosmetic build and clears touch/keyboard input. Pointer capture, pointerup/cancel/lost capture, focus loss, page hiding, orientation change, input mode changes and screen unmount prevent stuck touch commands.

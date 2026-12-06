@@ -6,9 +6,9 @@
 
 ## 1. Goal and boundaries
 
-Build a playful 3D robotics workshop where the visitor assembles their own forklift from 15 distinct visual asset variants, sees changes immediately, and plays the existing warehouse scene with the same build. Five groups with three choices each give 3^5 = 243 possible combinations, with no mutually exclusive options.
+Build a playful 3D robotics workshop where the visitor assembles a forklift from 30 distinct visual asset variants and drives the same build in the warehouse. Five groups with six choices each give 6^5 = 7,776 independently interchangeable builds. The [Blender expansion](blender-forklift-expansion.md) adds three options to each of the original five groups.
 
-Keep all 243 combinations playable using the existing physics. Cosmetic swaps must not change rigid bodies, collider shapes, masses, wheel radius, wheelbase, steering, acceleration, lift travel, pressure relief, cargo channels, or the camera. No gameplay stats, equipment powers, real grabbing claws, rocket propulsion, alternate locomotion, objectives, unlocks, currency, accounts, backend, multiplayer, or user-uploaded assets.
+Use the existing physics for all 7,776 builds. Cosmetic swaps must not change rigid bodies, collider shapes, masses, wheel radius, wheelbase, steering, acceleration, lift travel, pressure relief, cargo channels, or the camera. No gameplay stats, equipment powers, real grabbing claws, rocket propulsion, alternate locomotion, objectives, unlocks, currency, accounts, backend, multiplayer, or user-uploaded assets.
 
 The workshop is a module of the one-level responsive browser demo, not an engine or level editor. All parts are available immediately. Use original stylized geometry or documented assets whose licenses permit public distribution and commercial handoff. Avoid branded characters, logos and third-party toy likenesses.
 
@@ -18,7 +18,7 @@ The workshop is a module of the one-level responsive browser demo, not an engine
 | --- | --- | --- |
 | C-F01 | Workshop screen | Friendly, dedicated assembly interface with a clear path to the warehouse. |
 | C-F02 | Live preview | Actual shared in-game model on a pedestal, visible from every side, with immediate updates. |
-| C-F03 | Visual slots | Exactly five required typed slots; three valid options in each. All combinations resolve. |
+| C-F03 | Visual slots | Exactly five required typed slots with six valid options in each. All combinations resolve. |
 | C-F04 | Wheel variants | Four synchronized wheels use the selected design; the wheel collision geometry is unchanged. |
 | C-F05 | Fork variants | Two selected decorative tine meshes follow the real lift carriage and preserve working surfaces. |
 | C-F06 | Cabin variants | Swap the cab/cockpit shape within its established envelope. |
@@ -145,10 +145,10 @@ Acceptance:
 - [x] Record asset provenance and the 140-mesh forklift budget. The redesigned set reaches 135 meshes. See [the C03 asset record](C03-status.md) for geometry counts and browser evidence.
 
 Acceptance:
-- C03-T01 (unit/catalog): exactly five slots and three valid distinct registered options per slot; enumerate all 243 valid selections and resolve each.
-- C03-T02 (geometry): test bounds and mount anchors for all 15 actual models; verify fork pair and wheel radius against physics constants.
+- C03-T01 (unit/catalog): exactly five slots and six distinct registered options per slot. Resolve all 7,776 selections.
+- C03-T02 (geometry): test bounds and mount anchors for all 30 models and verify the fork pair and wheel radius against physics constants.
 - C03-T03 (browser): cycle every option in each tab, verify correct selection and visible preview change with other slots retained.
-- C03-T04 (visual): review all 15 variants and representative mixed builds from multiple angles, including largest-looking combinations and wheel/fork travel.
+- C03-T04 (visual): review all 30 variants and representative mixed builds from multiple angles, including largest-looking combinations and wheel/fork travel.
 - C03-T05 (review): all assets have acceptable provenance, attribution and no unexplained runtime dependency.
 
 ### C04 — Persistence and gameplay integration
@@ -188,7 +188,7 @@ Acceptance:
 - [ ] Complete unit, geometry, simulation and scripted Playwright coverage above; maintain a feature-to-test matrix.
 - [ ] Run full original gameplay regression on latest revision plus new workshop tests. No relaxed physics assertions solely to make variants pass.
 - [ ] Exercise the complete build-to-play-to-return workflow through Codex/Playwright exploratory and owner manual playtesting.
-- [ ] Cover every asset in visual review and at least three representative non-default mixed builds in gameplay (including largest/tightest visual clearances). Enumerate all 243 combinations in assembly/contract tests; do not claim each combination was manually playtested.
+- [ ] Cover every asset in visual review and at least three representative non-default mixed builds in gameplay, including largest/tightest visual clearances. Enumerate all 7,776 builds in assembly and contract tests and report the scope of hands-on playtesting.
 - [ ] Record exact commit, test output, screenshots, environment, limitations, asset provenance and remaining defects. Fix release-blocking issues.
 - [ ] Keep existing Make conventions (`make dev`, `make test`, individual suites); retain manual-only Actions. Use fl-validator as appropriate for incremental regression, with formal end-of-development acceptance in D09.
 

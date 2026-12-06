@@ -21,6 +21,7 @@ export type VisualMesh = MeshBase & (
   | { shape: 'ellipsoid'; size: Vec3 }
   | { shape: 'rounded-box'; size: Vec3; radius: number }
   | { shape: 'lathe'; profile: readonly ProfilePoint[]; segments: number }
+  | { shape: 'mesh'; positions: number[]; normals: number[]; indices: number[]; mirrored: boolean }
 );
 
 export type AssetGeometry = (side: WheelSide) => readonly VisualMesh[];

@@ -6,7 +6,7 @@ import type { BuildStorage } from '../../src/vehicle/assets/storage';
 
 const mixed: ForkliftBuildV1 = {
   version: 1,
-  slots: { wheels: 'wheels-neon', forks: 'forks-claw', cabin: 'cabin-robot', body: 'body-space', rear: 'rear-battery' },
+  slots: { wheels: 'wheels-reef', forks: 'forks-claw', cabin: 'cabin-owl', body: 'body-space', rear: 'rear-battery' },
 };
 
 function memoryStorage() {

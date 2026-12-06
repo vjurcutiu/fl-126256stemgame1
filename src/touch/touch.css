@@ -126,7 +126,7 @@
   .workshop-build-summary dd { font-size:10px; line-height:1.15; }
   .workshop-panel { border-radius:15px; }
   .workshop-option-art { flex-basis:56px; }
-  .workshop-option-art svg { width:53px; }
+  .workshop-option-art img { width:53px; height:auto; }
   .workshop-option-text strong { font-size:13px; }
   .workshop-option-status { font-size:9px; }
   .workshop-footer { font-size:9px; }

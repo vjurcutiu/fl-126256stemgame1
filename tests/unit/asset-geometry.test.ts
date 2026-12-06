@@ -31,6 +31,7 @@ function dimensions(mesh: VisualMesh): readonly number[] {
     case 'cylinder': return [mesh.radius, mesh.height, mesh.segments];
     case 'lathe': return [mesh.segments, ...mesh.profile.map(([radius]) => radius)];
     case 'rounded-box': return [...mesh.size, mesh.radius];
+    case 'mesh': return [mesh.positions.length, mesh.normals.length, mesh.indices.length];
     default: return mesh.size;
   }
 }
@@ -141,6 +142,7 @@ describe('C03-T02 every authored asset fits the shared mounts', () => {
         signatures.add(JSON.stringify(meshes.map((mesh) => ({
           shape: mesh.shape, position: mesh.position, rotation: mesh.rotation,
           dimensions: dimensions(mesh), profile: mesh.shape === 'lathe' ? mesh.profile : undefined,
+          positions: mesh.shape === 'mesh' ? mesh.positions : undefined,
         }))));
         maxSlotMeshes = Math.max(maxSlotMeshes, meshes.length);
         let triangles = 0;
@@ -154,13 +156,21 @@ describe('C03-T02 every authored asset fits the shared mounts', () => {
           } else {
             expect(dimensions(mesh).every((v) => Number.isFinite(v) && v > 0)).toBe(true);
           }
+          if (mesh.shape === 'mesh') {
+            expect(mesh.positions.length % 3).toBe(0);
+            expect(mesh.normals.length).toBe(mesh.positions.length);
+            expect(mesh.indices.length % 3).toBe(0);
+            expect(mesh.positions.every(Number.isFinite) && mesh.normals.every(Number.isFinite)).toBe(true);
+            expect(mesh.indices.every((index) =>
+              Number.isInteger(index) && index >= 0 && index < mesh.positions.length / 3)).toBe(true);
+          }
           const geometry = createMeshGeometry(mesh);
           triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
           geometry.dispose();
         }
         expect(triangles).toBeLessThanOrEqual(5000);
       }
-      expect(signatures.size).toBe(3);
+      expect(signatures.size).toBe(assetCatalog[slot].length);
       maxBuildMeshes += maxSlotMeshes * (slot === 'wheels' ? 4 : slot === 'forks' ? 2 : 1);
     }
     expect(maxBuildMeshes).toBeLessThanOrEqual(140);
@@ -172,10 +182,14 @@ describe('C03-T02 every authored asset fits the shared mounts', () => {
         const meshes = asset.geometry(side);
         const tire = meshes.find((mesh) => mesh.id === 'tire')!;
         assertBox(bounds([tire]), [0, 0, 0], [2 * wheelEnvelope.radius, 2 * wheelEnvelope.radius, wheelEnvelope.width]);
-        for (const mesh of meshes) for (const point of vertices(mesh)) {
-          expect(Math.hypot(point.x, point.y)).toBeLessThanOrEqual(wheelEnvelope.radius + tolerance);
-          expect(point.z * side).toBeLessThanOrEqual(wheelEnvelope.width / 2 + wheelEnvelope.hubExtension + tolerance);
-          expect(point.z * side).toBeGreaterThanOrEqual(-wheelEnvelope.width / 2 - tolerance);
+        for (const mesh of meshes) {
+          const points = vertices(mesh);
+          const label = asset.id + '/' + mesh.id;
+          const axial = points.map((point) => point.z * side);
+          expect(Math.max(...points.map((point) => Math.hypot(point.x, point.y))), label)
+            .toBeLessThanOrEqual(wheelEnvelope.radius + tolerance);
+          expect(Math.max(...axial), label).toBeLessThanOrEqual(wheelEnvelope.width / 2 + wheelEnvelope.hubExtension + tolerance);
+          expect(Math.min(...axial), label).toBeGreaterThanOrEqual(-wheelEnvelope.width / 2 - tolerance);
         }
       }
     }
@@ -187,13 +201,13 @@ describe('C03-T02 every authored asset fits the shared mounts', () => {
       for (const asset of assetCatalog[slot]) {
         for (const side of (slot === 'forks' ? [-1, 1] : [1]) as (-1 | 1)[]) {
           const meshes = asset.geometry(side);
-          for (const mesh of meshes) for (const point of vertices(mesh)) {
-            point.toArray().forEach((value, i) => {
-              expect(Math.abs(value)).toBeLessThanOrEqual(size[i] / 2 + tolerance);
-            });
-          }
+          const envelope = bounds(meshes);
+          envelope.min.toArray().forEach((value, i) =>
+            expect(value, asset.id).toBeGreaterThanOrEqual(-size[i] / 2 - tolerance));
+          envelope.max.toArray().forEach((value, i) =>
+            expect(value, asset.id).toBeLessThanOrEqual(size[i] / 2 + tolerance));
           if (slot === 'forks') {
-            assertBox(bounds(meshes), [0, 0, 0], size);
+            assertBox(envelope, [0, 0, 0], size);
             // Full-length flat surfaces are explicit geometry, not an
             // aggregate bounding box around separated decorations.
             const top = meshes.find((mesh) => mesh.id === 'tine-top')!;
@@ -210,12 +224,12 @@ describe('C03-T02 every authored asset fits the shared mounts', () => {
         }
       }
     }
-    for (const body of assetCatalog.body) for (const rear of assetCatalog.rear) {
-      const mainBounds = bounds(body.geometry(1), bodyMount.position);
-      const rearBounds = bounds(rear.geometry(1), rearMount.position);
+    const bodyBounds = assetCatalog.body.map((body) => bounds(body.geometry(1), bodyMount.position));
+    const endBounds = assetCatalog.rear.map((rear) => bounds(rear.geometry(1), rearMount.position));
+    for (const mainBounds of bodyBounds) for (const rearBounds of endBounds) {
       expect(mainBounds.min.x).toBeCloseTo(REAR_SEAM_X, 6);
       expect(rearBounds.max.x).toBeCloseTo(REAR_SEAM_X, 6);
-      assertBox(mainBounds.union(rearBounds), chassisMount.position, chassisMount.size);
+      assertBox(mainBounds.clone().union(rearBounds), chassisMount.position, chassisMount.size);
     }
   });
 

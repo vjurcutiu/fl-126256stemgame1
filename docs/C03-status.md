@@ -1,5 +1,7 @@
 # C03 — Fifteen-part forklift asset pack
 
+This record covers the original set. The [Blender expansion](blender-forklift-expansion.md) adds 15 more options using the same attachments.
+
 The asset redesign covers all five workshop slots. Each variant is built from original repository-authored procedural geometry and materials. The catalog retains provenance for every asset ID and the pack uses local geometry and colors with zero third-party model, texture, trademark, or attribution dependencies.
 
 | Slot | Stable asset ID | Visual design |

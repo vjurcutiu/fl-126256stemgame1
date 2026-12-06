@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { BoxGeometry, CylinderGeometry, Matrix4, Euler, Vector3, SphereGeometry, Quaternion } from 'three';
 import type { VisualMesh } from '../vehicle/assets/geometry';
 import type { AssetEntry } from '../vehicle/assets/catalog';
@@ -58,7 +58,7 @@ function miniature(asset: Extract<AssetEntry, { status: 'ready' }>): Face[] {
   }));
 }
 
-export function AssetThumbnail({ asset }: { asset: AssetEntry }) {
+export const AssetThumbnail = memo(function AssetThumbnail({ asset }: { asset: AssetEntry }) {
   const faces = useMemo(() => asset.status === 'ready' ? miniature(asset) : [], [asset]);
   return (
     <svg viewBox="0 0 64 48" aria-hidden="true" focusable="false" data-asset-thumbnail={asset.id}>
@@ -71,4 +71,4 @@ export function AssetThumbnail({ asset }: { asset: AssetEntry }) {
       })}
     </svg>
   );
-}
+});

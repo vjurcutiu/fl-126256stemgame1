@@ -1,12 +1,14 @@
-import { useCallback, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { RenderBoundary, RenderError } from '../scene/RenderBoundary';
+import { RenderBoundary } from '../scene/RenderBoundary';
 import { workshopCategories } from './categories';
 import type { WorkshopCategoryId } from './categories';
-import { PREVIEW_STEP, WorkshopPreview } from './WorkshopPreview';
+import { WorkshopPreview } from './WorkshopPreview';
+import { PREVIEW_STEP, PREVIEW_DRAG_RADIANS_PER_PIXEL } from './previewMath';
+import { workshopPresets, matchingPreset } from './presets';
 import { AssetThumbnail } from './AssetThumbnail';
-import { buildSignature, DEFAULT_BUILD } from '../vehicle/assets/catalog';
+import { resolveAsset } from '../vehicle/assets/catalog';
 import type { ForkliftBuildV1, ForkliftSlot } from '../vehicle/assets/catalog';
 
 function PartIllustration({ slot }: { slot: WorkshopCategoryId }) {
@@ -28,19 +30,75 @@ function PartIllustration({ slot }: { slot: WorkshopCategoryId }) {
   );
 }
 
-export function WorkshopScreen({ build, onSelect, onReset, savedLocally }: {
+function PreviewFallback() {
+  return <div className="workshop-preview-error" role="alert"><strong>Preview unavailable</strong><span>Enable WebGL 2 to inspect your machine in 3D. You can still choose and save parts.</span></div>;
+}
+
+export function WorkshopScreen({ build, onSelect, onReset, onPreset, savedLocally }: {
   build: ForkliftBuildV1;
   onSelect: (slot: ForkliftSlot, id: string) => void;
   onReset: () => void;
+  onPreset: (build: ForkliftBuildV1) => void;
   savedLocally: boolean | null;
 }) {
   const [category, setCategory] = useState<WorkshopCategoryId>('wheels');
   const [view, setView] = useState(0);
+  const [raised, setRaised] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ pointer: number; x: number } | null>(null);
   const [ready, setReady] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [previewSupported, setPreviewSupported] = useState<boolean | null>(null);
+  const checkedSupport = useRef(false);
   const markReady = useCallback(() => setReady(true), []);
+  const markUnavailable = useCallback(() => {
+    setReady(false);
+    setPreviewFailed(true);
+  }, []);
+
+  useEffect(() => {
+    if (checkedSupport.current) return;
+    checkedSupport.current = true;
+    // Probe on an unattached canvas, then immediately release the context.
+    // Avoid mounting an async R3F renderer on a browser without WebGL 2.
+    // The fallback DOM itself must remain pure: Canvas may mount its HTML
+    // fallback children even when the real WebGL renderer is available.
+    let context: WebGL2RenderingContext | null = null;
+    try {
+      context = document.createElement('canvas').getContext('webgl2');
+      setPreviewSupported(context !== null);
+      if (!context) markUnavailable();
+    } catch {
+      setPreviewSupported(false);
+      markUnavailable();
+    } finally {
+      try { context?.getExtension('WEBGL_lose_context')?.loseContext(); }
+      catch { /* The probe never becomes a live renderer. */ }
+    }
+  }, [markUnavailable]);
   const active = workshopCategories.find((item) => item.id === category)!;
   const readyCount = active.options.filter((option) => option.status === 'ready').length;
-  const isClassic = buildSignature(build) === buildSignature(DEFAULT_BUILD);
+  const preset = matchingPreset(build);
+
+  function beginDrag(event: PointerEvent<HTMLDivElement>) {
+    if (previewFailed || !ready || !event.isPrimary || event.button !== 0 || drag.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { pointer: event.pointerId, x: event.clientX };
+    setDragging(true);
+  }
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    const activeDrag = drag.current;
+    if (!activeDrag || activeDrag.pointer !== event.pointerId) return;
+    const movement = event.clientX - activeDrag.x;
+    activeDrag.x = event.clientX;
+    setView((angle) => angle + movement * PREVIEW_DRAG_RADIANS_PER_PIXEL);
+  }
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.pointer !== event.pointerId) return;
+    drag.current = null;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }
 
   function selectByKeyboard(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const count = workshopCategories.length;
@@ -67,34 +125,52 @@ export function WorkshopScreen({ build, onSelect, onReset, savedLocally }: {
         <div>
           <p className="workshop-eyebrow">01 / YOUR MACHINE</p>
           <h1>Build your forklift.</h1>
-          <p>Pick your parts. Make it yours. Then take it for a spin.</p>
+          <p>Mix five modules. Build something brilliant. Put it to work.</p>
         </div>
         <span className="workshop-module-note">15 PARTS · 243 BUILDS</span>
       </section>
       <div className="workshop-grid">
         <section className="workshop-preview" aria-label="Live forklift preview">
-          <div className="workshop-preview-label"><span className="workshop-live-dot" aria-hidden="true"/>{ready ? 'LIVE 3D PREVIEW' : 'LOADING PREVIEW'}</div>
-          <div className="workshop-canvas" data-testid="workshop-preview">
-            <RenderBoundary>
-              <Canvas
-                camera={{ position: [4.5, 3.2, 4.5], fov: 42, near: 0.1, far: 60 }}
-                dpr={[1, 1.5]}
-                fallback={<RenderError />}
-              >
-                <WorkshopPreview view={view} onReady={markReady} build={build} />
-              </Canvas>
-            </RenderBoundary>
+          <div className="workshop-preview-label"><span className="workshop-live-dot" aria-hidden="true"/>{previewFailed ? 'PREVIEW UNAVAILABLE' : ready ? 'LIVE 3D PREVIEW' : 'LOADING PREVIEW'}</div>
+          <div className="workshop-stage-number" aria-hidden="true">01<span> / BUILD BAY</span></div>
+          <div className={'workshop-canvas' + (dragging ? ' is-dragging' : '')} data-testid="workshop-preview"
+            onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
+            onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
+            {previewFailed ? <PreviewFallback /> : previewSupported && (
+              <RenderBoundary fallback={<PreviewFallback />} onFailure={markUnavailable}>
+                <Canvas orthographic shadows frameloop="demand"
+                  camera={{ position: [4.5, 3.2, 4.5], zoom: 100, near: 0.1, far: 60 }}
+                  dpr={[1, 1.5]} fallback={<PreviewFallback />}
+                >
+                  <WorkshopPreview view={view} raised={raised} onReady={markReady} build={build} />
+                </Canvas>
+              </RenderBoundary>
+            )}
+            {!previewFailed && <span className="workshop-drag-hint" aria-hidden="true">↔ &nbsp; DRAG TO ROTATE</span>}
           </div>
           <div className="workshop-viewbar">
-            <button type="button" className="workshop-icon-button" aria-label="Rotate preview left" onClick={() => setView((angle) => angle - PREVIEW_STEP)}>↶</button>
-            <div><strong>{isClassic ? 'Classic build' : 'Your build'}</strong><span>Inspect from every side</span></div>
-            <button type="button" className="workshop-icon-button" aria-label="Rotate preview right" onClick={() => setView((angle) => angle + PREVIEW_STEP)}>↷</button>
-            <button type="button" className="workshop-text-button" onClick={() => setView(0)}>Reset view</button>
+            <button type="button" className="workshop-icon-button" disabled={!ready || previewFailed} aria-label="Rotate preview left" onClick={() => setView((angle) => angle - PREVIEW_STEP)}>↶</button>
+            <div><strong>{preset ? preset.label + ' build' : 'Your custom build'}</strong><span>Inspect from every side</span></div>
+            <button type="button" className="workshop-icon-button" disabled={!ready || previewFailed} aria-label="Rotate preview right" onClick={() => setView((angle) => angle + PREVIEW_STEP)}>↷</button>
+            <button type="button" className="workshop-text-button" disabled={!ready || previewFailed} onClick={() => { setView(0); setRaised(false); }}>Reset view</button>
+            <button type="button" className="workshop-lift-demo" disabled={!ready || previewFailed} aria-pressed={raised} onClick={() => setRaised((value) => !value)}>{raised ? 'Lower forks' : 'Raise forks'}</button>
           </div>
+          <dl className="workshop-build-summary" aria-label="Fitted parts">
+            {workshopCategories.map((item) => <div key={item.id}><dt>{item.label}</dt><dd>{resolveAsset(item.id, build.slots[item.id]).name}</dd></div>)}
+          </dl>
         </section>
 
         <section className="workshop-panel" aria-label="Part categories">
-          <div className="workshop-panel-heading"><span className="workshop-eyebrow">ASSEMBLY BENCH</span><h2>Choose your parts</h2></div>
+          <div className="workshop-panel-heading"><span className="workshop-eyebrow">02 / ASSEMBLY BENCH</span><h2>Choose your parts</h2></div>
+          <div className="workshop-presets" role="group" aria-label="Build presets">
+            {workshopPresets.map((choice) => (
+              <button key={choice.id} type="button" aria-label={choice.label + ' preset'}
+                aria-pressed={preset?.id === choice.id} onClick={() => onPreset(choice.build)}>
+                <span className="workshop-preset-dot" style={{ backgroundColor: choice.color }} aria-hidden="true"/>
+                <span><strong>{choice.label}</strong><small>{choice.description}</small></span>
+              </button>
+            ))}
+          </div>
           <div className="workshop-tabs" role="tablist" aria-label="Part groups">
             {workshopCategories.map((item, index) => (
               <button
@@ -113,7 +189,7 @@ export function WorkshopScreen({ build, onSelect, onReset, savedLocally }: {
             ))}
           </div>
           <div className="workshop-options" id="workshop-options" role="tabpanel" aria-labelledby={'workshop-tab-' + category}>
-            <div className="workshop-options-heading"><h3>{active.label}</h3><span>{readyCount} of {active.options.length} ready</span></div>
+            <div className="workshop-options-heading"><h3>{active.label}</h3><span>{readyCount} designs available</span></div>
             {active.options.map((option) => {
               const fitted = option.id === build.slots[category];
               const planned = option.status !== 'ready';
@@ -129,7 +205,7 @@ export function WorkshopScreen({ build, onSelect, onReset, savedLocally }: {
                 >
                   <span className="workshop-option-art"><AssetThumbnail asset={option}/></span>
                   <span className="workshop-option-text"><strong>{option.name}</strong><span>{option.subtitle}</span></span>
-                  <span className="workshop-option-status">{fitted ? 'FITTED' : planned ? 'PLANNED' : 'FIT'}</span>
+                  <span className="workshop-option-status">{fitted && <span aria-hidden="true" className="workshop-fitted-check">✓ </span>}<span>{fitted ? 'FITTED' : planned ? 'PLANNED' : 'FIT'}</span></span>
                 </button>
               );
             })}
@@ -140,7 +216,7 @@ export function WorkshopScreen({ build, onSelect, onReset, savedLocally }: {
             </span>
             <button type="button" className="workshop-reset-build" onClick={onReset}>Reset build</button>
           </div>
-          <p className="workshop-hint">{readyCount === active.options.length ? 'Try another part or take your build into the warehouse.' : 'More swappable designs are in development.'}</p>
+          <p className="workshop-hint">{readyCount === active.options.length ? 'Mix any parts. Driving controls stay the same.' : 'More swappable designs are in development.'}</p>
           <a className="workshop-play" href="#/play"><span>Play in the warehouse</span><span aria-hidden="true">▶</span></a>
         </section>
       </div>

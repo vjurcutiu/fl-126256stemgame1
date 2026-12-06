@@ -5,7 +5,7 @@ import { WarehouseScene } from './scene/WarehouseScene';
 import { RenderBoundary, RenderError } from './scene/RenderBoundary';
 import { screenFromHash } from './navigation';
 import { WorkshopScreen } from './workshop/WorkshopScreen';
-import { DEFAULT_BUILD, selectAsset } from './vehicle/assets/catalog';
+import { DEFAULT_BUILD, sanitizeBuild, selectAsset } from './vehicle/assets/catalog';
 import { loadBuild, saveBuild } from './vehicle/assets/storage';
 import type { ForkliftBuildV1, ForkliftSlot } from './vehicle/assets/catalog';
 import './workshop/workshop.css';
@@ -45,6 +45,7 @@ export function App() {
     setBuild((previous) => selectAsset(previous, slot, id));
   }, []);
   const resetBuild = useCallback(() => setBuild(DEFAULT_BUILD), []);
+  const choosePreset = useCallback((preset: ForkliftBuildV1) => setBuild(sanitizeBuild(preset)), []);
 
   // Save committed state, not inside a React updater. Storage failures
   // never block preview, selection, navigation or gameplay.
@@ -62,6 +63,6 @@ export function App() {
   // Different component trees ensure only the active scene owns a canvas,
   // readiness flag and input listeners. Returning to play mounts fresh physics.
   return screen === 'workshop'
-    ? <WorkshopScreen build={build} onSelect={chooseAsset} onReset={resetBuild} savedLocally={savedLocally} />
+    ? <WorkshopScreen build={build} onSelect={chooseAsset} onReset={resetBuild} onPreset={choosePreset} savedLocally={savedLocally} />
     : <WarehouseScreen build={build} />;
 }

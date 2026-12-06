@@ -9,14 +9,18 @@ export function RenderError() {
   );
 }
 
-export class RenderBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class RenderBoundary extends Component<{ children: ReactNode; fallback?: ReactNode; onFailure?: () => void }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {
     return { failed: true };
   }
 
+  componentDidCatch() {
+    this.props.onFailure?.();
+  }
+
   render() {
-    return this.state.failed ? <RenderError /> : this.props.children;
+    return this.state.failed ? (this.props.fallback ?? <RenderError />) : this.props.children;
   }
 }

@@ -1,6 +1,6 @@
 # Customization workshop — requirements and implementation batches
 
-**Status:** C01–C04 implemented; all 15 procedural assets are selectable, the build persists locally, and the workshop is the default entry. Full automated and visual acceptance pending. C05–C06 remain planned. See [C01](C01-status.md), [C02](C02-status.md), [C03](C03-status.md) and [C04 implementation record](C04-status.md).
+**Status:** C01–C05 implemented; all 15 assets are selectable, the build persists locally, and the default workshop has a polished interactive studio preview. C06 module acceptance remains outstanding. Full automated and visual acceptance pending. See [C01](C01-status.md), [C02](C02-status.md), [C03](C03-status.md), [C04](C04-status.md) and [C05 implementation record](C05-status.md).
 
 **Decision:** The owner accepted the playable forklift module on 2026-12-06 and requested five groups of interchangeable, cool/funny visual parts, three variants per group. This extends the original pre-contract desktop demo; it is not a claim that the Upwork client explicitly required this expansion. Follow the [main requirements](../REQUIREMENTS.md) and [fl-prod process](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
 
@@ -170,11 +170,11 @@ Acceptance:
 ### C05 — Workshop visual and interaction polish
 **Complexity:** Moderate. **Dependencies:** C04. **Features:** C-F01, C-F02, C-F03–C-F09.
 
-- [ ] Finalize playful robotics workshop aesthetic, typography, spacing, asset cards, selected-state animation and model pedestal.
-- [ ] Smooth preview rotation and camera fitting; reset view, respect reduced-motion preferences for decorative motion.
-- [ ] Review desktop layout, keyboard focus, readable labels, color contrast and renderer fallback.
-- [ ] Optional three curated combinations using existing variants only if useful; do not introduce new part slots or unlock systems.
-- [ ] Keep assets efficient and avoid duplicate live preview canvases.
+- [x] Implement the polished robotics workshop aesthetic, typography, spacing, asset cards, selected-state transitions and model pedestal; visual review pending.
+- [x] Implement smooth drag/button preview rotation, adaptive camera fitting, visual fork demonstration, reset view and reduced-motion behavior.
+- [x] Implement layout, keyboard focus, readable labels, contrast-aware styling and renderer fallback; add browser checks and retain manual visual/accessibility review as pending.
+- [x] Add Classic, Monster and Robot curated combinations using existing variants only; no new slots or unlocks.
+- [x] Use one demand-rendered preview canvas, memoized thumbnails, bounded animation and resource/cadence regression checks; hardware measurements pending.
 
 Acceptance:
 - C05-T01 (visual/browser): screenshot desktop sizes and representative builds; inspect clipping, selection visibility, model framing, seams, shadows and preview rotation.

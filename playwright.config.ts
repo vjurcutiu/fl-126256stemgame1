@@ -1,6 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:4173';
+// fl-validator reserves disjoint local port blocks for managed checkouts.
+// Standalone make test retains the default preview port.
+const portText = process.env.FL_E2E_PORT_BASE ?? '4173';
+if (!/^\d+$/.test(portText)) throw new Error('Invalid Playwright preview port');
+const port = Number(portText);
+if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+  throw new Error('Invalid Playwright preview port');
+}
+const baseURL = 'http://127.0.0.1:' + port;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -18,7 +26,7 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'desktop-chromium',
+      name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
@@ -30,7 +38,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run preview',
+    command: 'npm run preview -- --port ' + port,
     url: baseURL,
     // Always test this checkout's production build, not a stale local server.
     reuseExistingServer: false,

@@ -64,6 +64,16 @@ GitHub Actions is manual-only at the owner's request. Do not dispatch the workfl
 
 Stop any local preview server before browser tests; Playwright starts its own production preview on port 4173. Tests return nonzero exit codes on failures. The Chromium test project uses software WebGL to permit CI on machines without a dedicated GPU. Interactive desktop GPU performance must still be measured separately in later batches.
 
+## Central local validation
+
+The demo is registered in the [fl-validator](https://github.com/vjurcutiu/fl-validator) project registry as `stemgame`. From the validator checkout, pull its latest main and run:
+
+```powershell
+make validate PROJECT=stemgame
+```
+
+This runs unit tests and the Rapier simulation suite separately, builds the frontend and runs the Chromium browser suite against a validator-assigned loopback port. The validator owns its checkout, dependencies, browser setup and JUnit results. No Python application backend, Docker or GitHub Actions are needed for functional regression. For individual suites use `SUITE=frontend` or `SUITE=e2e`. Manual gameplay acceptance remains separate.
+
 ## Layout
 
 - `src/App.tsx`: canvas host and renderer failure handling.

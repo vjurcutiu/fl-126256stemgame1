@@ -37,8 +37,10 @@ export const forkliftConfig = {
   liftMin: 0,
   liftMax: 1.25,
   liftSpeed: 0.65,
-  liftMotorStiffness: 1000,
-  liftMotorDamping: 65,
+  // Force-based hydraulic servo; the bare carriage is counterbalanced.
+  // 24 kg of cargo creates about 235 N, or 0.015 m nominal static sag.
+  liftMotorStiffness: 16000,
+  liftMotorDamping: 1100,
   carriageMass: 20,
 };
 
@@ -50,7 +52,7 @@ export const forkliftParts: readonly ForkliftPart[] = [
   { id: 'cab', position: [-0.22, 1.06, 0], size: [0.75, 0.55, 0.74], color: '#3f5263', mass: 0 },
   { id: 'mast', position: [0.68, 0.95, 0], size: [0.12, 1.65, 0.76], color: '#354553', mass: 0 },
   { id: 'fork-left', position: [1.12, 0.13, -0.25], size: [0.88, 0.10, 0.14], color: '#788793', mass: 10, movesWithLift: true },
-  { id: 'fork-right', position: [1.12, 0.13, 0.25], size: [0.88, 0.10, 0.14], color: '#788793', mass: 0 },
+  { id: 'fork-right', position: [1.12, 0.13, 0.25], size: [0.88, 0.10, 0.14], color: '#788793', mass: 10, movesWithLift: true },
 ];
 
 export const forkliftWheels: readonly ForkliftWheel[] =

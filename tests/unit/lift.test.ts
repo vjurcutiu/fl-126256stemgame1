@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceLiftTarget, isLiftKey, liftInputFromKeys } from '../../src/vehicle/lift';
-import { forkliftConfig, liftParts } from '../../src/vehicle/config';
+import { chassisParts, forkliftConfig, liftParts } from '../../src/vehicle/config';
 import { cargoParts, palletizedCrate, PALLET_DECK_UNDERSIDE } from '../../src/scene/layout';
 import { FIXED_STEP_SECONDS } from '../../src/physics/fixedStep';
 
@@ -30,6 +30,9 @@ describe('D05 lift input and bounded travel', () => {
     const pallet = palletizedCrate('probe', 0, 0);
     const runners = cargoParts(pallet).filter((part) => part.id.startsWith('runner-'));
     expect(runners).toHaveLength(3);
+    expect(liftParts.map((part) => part.id).sort()).toEqual(['fork-left', 'fork-right']);
+    expect(chassisParts.some((part) => part.id.startsWith('fork-'))).toBe(false);
+    expect(liftParts.reduce((sum, part) => sum + part.mass, 0)).toBe(forkliftConfig.carriageMass);
     for (const tine of liftParts) {
       expect(tine.position[1] + tine.size[1] / 2).toBeLessThan(PALLET_DECK_UNDERSIDE);
       expect(tine.position[1] - tine.size[1] / 2).toBeGreaterThan(0);

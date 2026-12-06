@@ -5,6 +5,7 @@ import type { ForkliftSpawn } from './config';
 import { computeDriveCommand, forwardSpeed, yawFromQuaternion } from './drive';
 import type { Axis, DriveInput } from './drive';
 import { advanceLiftTarget } from './lift';
+import { collisionGroups } from '../physics/collisionGroups';
 
 export class ForkliftController {
   private beforeX = 0;
@@ -85,6 +86,7 @@ export function createForklift(world: World, spawn: ForkliftSpawn): ForkliftCont
     const [x, y, z] = part.size;
     const collider = RAPIER.ColliderDesc.cuboid(x / 2, y / 2, z / 2)
       .setTranslation(...part.position)
+      .setCollisionGroups(collisionGroups.chassis)
       .setFriction(0.35)
       .setRestitution(0);
     if (part.mass > 0) collider.setMass(part.mass);
@@ -98,6 +100,7 @@ export function createForklift(world: World, spawn: ForkliftSpawn): ForkliftCont
         .setTranslation(...wheel.position)
         .setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 })
         .setDensity(0)
+        .setCollisionGroups(collisionGroups.chassis)
         .setFriction(0.35)
         .setRestitution(0),
       body,
@@ -110,6 +113,9 @@ export function createForklift(world: World, spawn: ForkliftSpawn): ForkliftCont
       .setTranslation(...spawn.position)
       .setRotation(rotation)
       .setAdditionalSolverIterations(8)
+      // Hydraulic counterbalance supports the empty carriage. Cargo retains
+      // its full weight and transfers that load through the contact solver.
+      .setGravityScale(0)
       .setCanSleep(false)
       .setCcdEnabled(true),
   );
@@ -119,6 +125,7 @@ export function createForklift(world: World, spawn: ForkliftSpawn): ForkliftCont
       RAPIER.ColliderDesc.cuboid(x / 2, y / 2, z / 2)
         .setTranslation(...part.position)
         .setMass(forkliftConfig.carriageMass / liftParts.length)
+        .setCollisionGroups(collisionGroups.carriage)
         .setFriction(1.0)
         .setRestitution(0),
       carriage,
@@ -130,6 +137,7 @@ export function createForklift(world: World, spawn: ForkliftSpawn): ForkliftCont
     body, carriage, true,
   ) as PrismaticImpulseJoint;
   joint.setContactsEnabled(false);
+  joint.configureMotorModel(RAPIER.MotorModel.ForceBased);
   joint.setLimits(forkliftConfig.liftMin, forkliftConfig.liftMax);
   joint.configureMotorPosition(
     forkliftConfig.liftMin, forkliftConfig.liftMotorStiffness, forkliftConfig.liftMotorDamping,

@@ -1,6 +1,6 @@
 # D06 gameplay gate — required before D07 art
 
-Status: NOT PASSED. The D01–D06 implementation is in the repository, but no successful local build, simulation suite or hands-on gameplay run has been recorded. Do not equate implementation checkboxes with acceptance.
+Status: NOT PASSED. [Initial fl-validator run](https://github.com/vjurcutiu/fl-validator/actions/runs/47629751539) passed the build and unit tests, but 12 simulation and 7 browser tests failed. The corrective patch is pending a rerun; see [physics remediation](physics-remediation.md). Hands-on gameplay remains pending. Do not equate implementation checkboxes with acceptance.
 
 ## Local validation
 

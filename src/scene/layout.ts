@@ -130,7 +130,7 @@ export const warehouseLayout: WarehouseLayout = {
     { id: 'crate-green', position: [3.9, restingCenterY(0.7), -1.6],
       size: [0.85, 0.7, 0.85], color: '#549a92', mass: 12, friction: 0.7, restitution: 0.03 },
     // The slight drop on load demonstrates real gravity.
-    { id: 'crate-blue', position: [2.8, restingCenterY(0.65, 0.8), 2.6],
+    { id: 'crate-blue', position: [1.8, restingCenterY(0.65, 0.8), 2.6],
       size: [1.2, 0.65, 0.8], color: '#637fb3', mass: 18, friction: 0.7, restitution: 0.03 },
   ],
 };

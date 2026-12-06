@@ -66,7 +66,18 @@ describe('D05-T01 real motor and travel limits', () => {
   it('raises, holds and lowers the physical carriage, without moving the chassis vertically', async () => {
     const runtime = await create([0, 0, 0], false);
     const vehicle = runtime.vehicle!;
+    expect(vehicle.carriage.numColliders()).toBe(2);
+    expect(vehicle.carriage.mass()).toBeCloseTo(forkliftConfig.carriageMass, 3);
+    const initialTineY = [0, 1].map((index) => vehicle.carriage.collider(index).translation().y);
     lift(runtime, 1, 240);
+    // Both actual colliders must move; a single working tine is not acceptable.
+    for (const index of [0, 1]) {
+      const travel = vehicle.carriage.collider(index).translation().y - initialTineY[index];
+      expect(travel).toBeGreaterThan(forkliftConfig.liftMax - 0.08);
+      expect(travel).toBeLessThan(forkliftConfig.liftMax + 0.04);
+    }
+    expect(Math.abs(vehicle.carriage.collider(0).translation().y -
+      vehicle.carriage.collider(1).translation().y)).toBeLessThan(0.02);
     expect(vehicle.liftTarget).toBe(forkliftConfig.liftMax);
     expect(vehicle.liftHeight).toBeGreaterThan(forkliftConfig.liftMax - 0.08);
     expect(vehicle.liftHeight).toBeLessThan(forkliftConfig.liftMax + 0.04);

@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D06 implementation added; local build, simulation, browser and hands-on gameplay validation pending. D07–D09 remain planned; the D06 gameplay gate is not yet passed.
+Status: D01–D06 implemented. First central validation on 2026-12-06 passed build and all 34 unit tests, but failed 12/31 simulation tests and 7/10 browser tests. Corrective physics patch added; rerun pending. D07–D09 remain planned; the D06 gameplay gate is not passed. See [physics remediation](docs/physics-remediation.md).
 Scope: pre-contract, single-level desktop browser demonstration, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).

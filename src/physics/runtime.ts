@@ -8,6 +8,7 @@ import { neutralDrive } from '../vehicle/drive';
 import type { Axis, DriveInput } from '../vehicle/drive';
 import { assessBodyState } from './health';
 import type { RecoveryReason } from './health';
+import { collisionGroups } from './collisionGroups';
 
 export const SOLVER_ITERATIONS = 8;
 export const GRAVITY = { x: 0, y: -9.81, z: 0 } as const;
@@ -33,6 +34,7 @@ function createFixedBox(world: World, box: StaticBoxSpec): void {
   world.createCollider(
     RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2)
       .setTranslation(...box.position)
+      .setCollisionGroups(box.id === 'floor' ? collisionGroups.floor : collisionGroups.obstacle)
       .setFriction(box.friction)
       .setRestitution(box.restitution),
   );
@@ -57,6 +59,7 @@ function createCargo(world: World, cargo: CargoSpec): RigidBody {
       RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2)
         .setTranslation(...part.position)
         .setMass(cargo.mass * volume(part.size) / totalVolume)
+        .setCollisionGroups(collisionGroups.cargo)
         .setFriction(cargo.friction)
         .setRestitution(cargo.restitution),
       body,

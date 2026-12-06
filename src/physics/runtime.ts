@@ -6,7 +6,10 @@ import { FIXED_STEP_SECONDS, FixedStepClock } from './fixedStep';
 import { createForklift, ForkliftController } from '../vehicle/controller';
 import { neutralDrive } from '../vehicle/drive';
 import type { Axis, DriveInput } from '../vehicle/drive';
+import { assessBodyState } from './health';
+import type { RecoveryReason } from './health';
 
+export const SOLVER_ITERATIONS = 8;
 export const GRAVITY = { x: 0, y: -9.81, z: 0 } as const;
 
 let initialization: Promise<void> | undefined;
@@ -39,8 +42,9 @@ function createCargo(world: World, cargo: CargoSpec): RigidBody {
   const body = world.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(...cargo.position)
-      .setLinearDamping(0.12)
-      .setAngularDamping(0.2)
+      .setLinearDamping(0.18)
+      .setAngularDamping(0.35)
+      .setAdditionalSolverIterations(2)
       .setCcdEnabled(true),
   );
   const parts = cargoParts(cargo);
@@ -65,6 +69,7 @@ function buildWorld(layout: WarehouseLayout): SimulationState {
   const world = new RAPIER.World({ ...GRAVITY });
   try {
     world.timestep = FIXED_STEP_SECONDS;
+    world.numSolverIterations = SOLVER_ITERATIONS;
     const cargoBodies = new Map<string, RigidBody>();
     for (const box of layout.staticBoxes) createFixedBox(world, box);
     for (const cargo of layout.cargo) {
@@ -137,6 +142,21 @@ export class PhysicsRuntime {
     this.world.forEachRigidBody(() => { bodies++; });
     this.world.forEachCollider(() => { colliders++; });
     return { bodies, colliders };
+  }
+
+  /** Report pathological states only; normal tilting and collapse are allowed. */
+  recoveryReason(): RecoveryReason | null {
+    let reason: RecoveryReason | null = null;
+    this.world.forEachRigidBody((body) => {
+      if (reason !== null) return;
+      reason = assessBodyState({
+        position: body.translation(),
+        rotation: body.rotation(),
+        velocity: body.linvel(),
+        angularVelocity: body.angvel(),
+      });
+    });
+    return reason;
   }
 
   /** Explicit fixed step shared by gameplay and headless tests. */

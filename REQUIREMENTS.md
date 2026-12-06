@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D05 implementation added; build, unit, simulation, browser and gameplay acceptance remain pending local validation. D06–D09 are planned.
+Status: D01–D06 implementation added; local build, simulation, browser and hands-on gameplay validation pending. D07–D09 remain planned; the D06 gameplay gate is not yet passed.
 Scope: pre-contract, single-level desktop browser demonstration, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
@@ -134,10 +134,12 @@ Acceptance checks:
 
 **Testing complexity: Very high.** Depends on D05. Features: F07–F10, F13.
 
-- [ ] Enable dynamic stacking with appropriate cargo dimensions, masses and friction.
-- [ ] Tune resting contacts and collision behavior for stable stacks and believable collapse.
-- [ ] Support placing cargo at elevated heights within the scene's intended geometry.
-- [ ] Finish the keyboard level reset; restore all initial bodies, fork position, motion and camera orientation.
+- [x] Enable dynamic stacking with appropriate cargo dimensions, masses and friction.
+- [ ] Tune resting contacts and collision behavior for stable stacks and believable collapse (initial solver and material settings implemented; execution and tuning pending).
+- [x] Support placing cargo at elevated heights within the scene's intended geometry.
+- [x] Finish the keyboard level reset; restore all initial bodies, fork position, motion and camera orientation.
+
+Implementation added; local acceptance and tuning pending. See [D06 status](docs/D06-status.md) and [gameplay gate checklist](docs/gameplay-gate.md).
 
 Acceptance checks:
 - D06-T01 (simulation/browser): centered cargo can be placed into a stable stack and remain resting.

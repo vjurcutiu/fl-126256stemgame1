@@ -7,6 +7,7 @@ import {
   isRotating, normalizeTurn, requestTurn,
 } from './cameraMath';
 import type { RotationState, TurnDirection } from './cameraMath';
+import type { SceneResetSignal } from './resetSignal';
 
 const { bounds, cameraRig } = sceneConfig;
 const corners = boundsCorners(bounds);
@@ -15,7 +16,8 @@ function setData(canvas: HTMLCanvasElement, name: string, value: string) {
   if (canvas.dataset[name] !== value) canvas.dataset[name] = value;
 }
 
-export function CameraController() {
+export function CameraController({ reset }: { reset: SceneResetSignal }) {
+  const observedReset = useRef(reset.generation);
   const rotation = useRef<RotationState>({ current: 0, target: 0 });
   const point = useRef(new Vector3());
 
@@ -38,6 +40,10 @@ export function CameraController() {
   useFrame(({ camera, size, gl }, delta) => {
     if (!(camera instanceof OrthographicCamera)) return;
 
+    if (observedReset.current !== reset.generation) {
+      rotation.current = { current: 0, target: 0 };
+      observedReset.current = reset.generation;
+    }
     const state = advanceRotation(rotation.current, delta);
     rotation.current = state;
     const position = cameraPosition(state.current, cameraRig);
@@ -61,6 +67,7 @@ export function CameraController() {
     // Lightweight DOM signals for browser tests; no debug panel or gameplay UI.
     const moving = isRotating(state);
     const canvas = gl.domElement;
+    setData(canvas, 'cameraResetEpoch', String(observedReset.current));
     setData(canvas, 'cameraMoving', String(moving));
     if (!moving) {
       const relativeX = camera.position.x - cameraRig.target[0];

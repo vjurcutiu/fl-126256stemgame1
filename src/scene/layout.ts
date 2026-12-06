@@ -106,23 +106,31 @@ export function palletizedCrate(
     parts: [
       ...runners,
       { id: 'deck', position: [0, 0.23 - centerY, 0], size: [0.98, 0.06, 0.98], color: wood },
-      { id: 'crate', position: [0, 0.56 - centerY, 0], size: [0.90, 0.60, 0.90], color },
+      { id: 'crate', position: [0, 0.56 - centerY, 0], size: [0.96, 0.60, 0.96], color },
     ],
   };
 }
 
+export const LOADING_PLATFORM_TOP = 0.65;
+export const loadingPlatform = fixed(
+  'loading-platform', [3.8, LOADING_PLATFORM_TOP / 2, 3.65],
+  [1.15, LOADING_PLATFORM_TOP, 1.35], '#657b8c',
+);
+
 export const warehouseLayout: WarehouseLayout = {
-  staticBoxes: [floorBox, ...walls, ...shelf],
+  staticBoxes: [floorBox, ...walls, ...shelf, loadingPlatform],
   forklift: { position: forkliftConfig.spawn },
   cargo: [
     // Aligned with the initial driving direction, with space to approach.
     palletizedCrate('pallet-orange', 0.85, 0.8),
+    // The second pallet is a physical stacking surface in the same lane.
+    palletizedCrate('pallet-teal', 3.45, 0.8, '#52a59a'),
     { id: 'crate-orange', position: [2.8, restingCenterY(1), -1.6],
       size: [1, 1, 1], color: '#c78145', mass: 24, friction: 0.7, restitution: 0.03 },
     { id: 'crate-green', position: [3.9, restingCenterY(0.7), -1.6],
       size: [0.85, 0.7, 0.85], color: '#549a92', mass: 12, friction: 0.7, restitution: 0.03 },
     // The slight drop on load demonstrates real gravity.
-    { id: 'crate-blue', position: [2.8, restingCenterY(0.65, 0.8), 1.2],
+    { id: 'crate-blue', position: [2.8, restingCenterY(0.65, 0.8), 2.6],
       size: [1.2, 0.65, 0.8], color: '#637fb3', mass: 18, friction: 0.7, restitution: 0.03 },
   ],
 };

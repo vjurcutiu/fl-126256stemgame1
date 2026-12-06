@@ -9,6 +9,7 @@ import { liftInputFromKeys } from '../vehicle/lift';
 import { driveInputFromKeys } from '../vehicle/drive';
 import { useDrivingInput } from '../vehicle/useDrivingInput';
 import { PhysicsRuntime } from './runtime';
+import type { SceneResetSignal } from '../scene/resetSignal';
 
 function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   const position = body.translation();
@@ -17,7 +18,8 @@ function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   mesh.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
 }
 
-export function CargoPhysics({ onReady }: { onReady: () => void }) {
+export function CargoPhysics({ onReady, reset }: { onReady: () => void; reset: SceneResetSignal }) {
+  const observedReset = useRef(reset.generation);
   const runtime = useRef<PhysicsRuntime | null>(null);
   const meshes = useRef(new Map<string, Group>());
   const forkliftMesh = useRef<Group>(null);
@@ -57,11 +59,34 @@ export function CargoPhysics({ onReady }: { onReady: () => void }) {
     if (!active) return;
 
     const hadStep = active.steps > 0;
+
+    function applyReset() {
+      if (!active) return;
+      heldKeys.current.clear();
+      active.reset();
+      observedReset.current = reset.generation;
+    }
+
+    // Consume a manual reset before advancing. Never render an invalid pose.
+    if (observedReset.current !== reset.generation) applyReset();
+    else {
+      const before = active.recoveryReason();
+      if (before) {
+        reset.request(before);
+        applyReset();
+      } else {
+        active.setDriveInput(driveInputFromKeys(heldKeys.current));
+        active.setLiftInput(liftInputFromKeys(heldKeys.current));
+        active.advanceFrame(delta);
+        const after = active.recoveryReason();
+        if (after) {
+          reset.request(after);
+          applyReset();
+        }
+      }
+    }
     const input = driveInputFromKeys(heldKeys.current);
-    active.setDriveInput(input);
     const liftInput = liftInputFromKeys(heldKeys.current);
-    active.setLiftInput(liftInput);
-    active.advanceFrame(delta);
 
     for (const cargo of warehouseLayout.cargo) {
       const mesh = meshes.current.get(cargo.id);
@@ -69,6 +94,8 @@ export function CargoPhysics({ onReady }: { onReady: () => void }) {
     }
 
     const canvas = gl.domElement;
+    canvas.dataset.resetEpoch = String(observedReset.current);
+    canvas.dataset.resetReason = reset.reason;
     const vehicle = active.vehicle;
     if (vehicle && forkliftMesh.current) {
       const mesh = forkliftMesh.current;
@@ -99,10 +126,16 @@ export function CargoPhysics({ onReady }: { onReady: () => void }) {
       canvas.dataset.palletY = pallet.position.y.toFixed(5);
       canvas.dataset.palletZ = pallet.position.z.toFixed(5);
     }
+    const basePallet = meshes.current.get('pallet-teal');
+    if (basePallet) {
+      canvas.dataset.basePalletX = basePallet.position.x.toFixed(5);
+      canvas.dataset.basePalletY = basePallet.position.y.toFixed(5);
+      canvas.dataset.basePalletZ = basePallet.position.z.toFixed(5);
+    }
     const blue = meshes.current.get('crate-blue');
     if (blue) canvas.dataset.cargoBlueY = blue.position.y.toFixed(5);
 
-    if (hadStep && !reported.current && gl.info.render.calls > 0) {
+    if (hadStep && active.steps > 0 && !reported.current && gl.info.render.calls > 0) {
       reported.current = true;
       onReady();
     }

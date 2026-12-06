@@ -4,7 +4,7 @@ A desktop-browser technical demonstration for a prospective educational mini-gam
 
 ## Current state
 
-D01–D05 add the React/Vite/TypeScript foundation, warehouse blockout, smooth four-angle orthographic camera, Rapier simulation, a drivable forklift and a motorized vertical fork carriage. A palletized crate has actual physical fork channels. Drive into alignment at the lowest fork setting, raise the forks to lift it, carry it, lower it onto a support, and reverse away. Loose crates can be pushed but cannot reliably be picked up from a flat floor without a pallet. Robust stacking and player-facing reset are D06. Build and playability acceptance have not yet been verified.
+D01–D06 add the React/Vite/TypeScript foundation, warehouse blockout, four-angle orthographic camera, Rapier simulation, physical forklift driving, motorized forks, stackable palletized cargo, an elevated loading platform and full-scene reset. Drive into a pallet at the lowest fork setting, lift it, carry it above the second pallet or loading platform, lower until the load is supported, then reverse with clearance under the load. Loose crates can be pushed but are not designed for floor-level fork pickup. The gameplay gate has not passed: local physics validation and hands-on tuning are required before final art.
 
 ## Controls
 
@@ -19,8 +19,9 @@ D01–D05 add the React/Vite/TypeScript foundation, warehouse blockout, smooth f
 | X | Lower forks (hold) |
 | Q | Rotate one quarter-turn toward the previous angle |
 | E | Rotate one quarter-turn toward the next angle |
+| R | Reset the entire scene and camera |
 
-Driving is vehicle-relative and independent of camera angle. Releasing the controls slows the forklift; opposing direction keys cancel, and losing window focus or hiding the page clears held keys. Steering reverses naturally in reverse. Z/X adjust the lift motor's target; releasing both keys holds the selected height. Each physical Q/E press requests one 90° turn; holding a key does not repeat it. Rapid presses accumulate, and opposite presses cancel outstanding rotation. The camera automatically frames the warehouse at desktop window sizes.
+Driving is vehicle-relative and independent of camera angle. Releasing the controls slows the forklift; opposing direction keys cancel, and losing window focus or hiding the page clears held keys. Steering reverses naturally in reverse. Z/X adjust the lift motor's target; releasing both keys holds the selected height. Each physical Q/E press requests one 90° turn; holding a key does not repeat it. Rapid presses accumulate, and opposite presses cancel outstanding rotation. The camera automatically frames the warehouse at desktop window sizes. R releases all held movement/lift commands, restores the initial camera and reconstructs the physical scene; release and press a control again after reset.
 
 ## Local development
 
@@ -65,14 +66,15 @@ Stop any local preview server before browser tests; Playwright starts its own pr
 - `tests/unit/`: deterministic tests.
 - `tests/simulation/`: headless physics acceptance scenarios.
 - `tests/e2e/`: production-browser smoke tests and screenshots.
-- `docs/D01-status.md`, `docs/D02-status.md`, `docs/D03-status.md`, `docs/D04-status.md`, `docs/D05-status.md`: implementation and validation records.
+- `docs/D01-status.md`, `docs/D02-status.md`, `docs/D03-status.md`, `docs/D04-status.md`, `docs/D05-status.md`, `docs/D06-status.md`: implementation and validation records.
+- `docs/gameplay-gate.md`: required hands-on checks before D07.
 
 ## Physics
 
-The warehouse uses metres, kilograms and seconds, with +Y up. The runtime steps at 60 Hz and limits catch-up to eight fixed steps per rendered frame. It intentionally drops excess elapsed time after long stalls instead of producing unstable large integration steps. Render meshes read Rapier positions and quaternions; React does not own mutable simulation state. One crate starts above the floor so gravity is immediately visible. All warehouse box dimensions and cargo properties are in `src/scene/layout.ts`. `PhysicsRuntime.reset()` rebuilds the simulation and frees the previous world; the player-facing reset key is planned for D06. The vehicle is a dynamic compound rigid body with horizontal movement and yaw enabled, and vertical movement, pitch and roll constrained for forgiving arcade driving. Its velocity motor uses the actual post-contact velocity at each fixed step, rather than teleporting it. Wheel spin follows physical displacement. A separate dynamic carriage is linked to the chassis by a motorized prismatic joint. Lift target travel is 0–1.25 m at 0.65 m/s. Cargo remains dynamic: the pallet has three runners, a deck and a crate made of shared collision and render pieces. No snap-to-fork attachment, forced cargo teleportation or invisible carrying constraint is used. No developer playground or runtime debug UI is provided.
+The warehouse uses metres, kilograms and seconds, with +Y up. The runtime steps at 60 Hz and limits catch-up to eight fixed steps per rendered frame. It intentionally drops excess elapsed time after long stalls instead of producing unstable large integration steps. Render meshes read Rapier positions and quaternions; React does not own mutable simulation state. One crate starts above the floor so gravity is immediately visible. All warehouse box dimensions and cargo properties are in `src/scene/layout.ts`. `PhysicsRuntime.reset()` rebuilds the simulation and frees the previous world; the R key now restores all bodies, controls, lift target and camera together. The vehicle is a dynamic compound rigid body with horizontal movement and yaw enabled, and vertical movement, pitch and roll constrained for forgiving arcade driving. Its velocity motor uses the actual post-contact velocity at each fixed step, rather than teleporting it. Wheel spin follows physical displacement. A separate dynamic carriage is linked to the chassis by a motorized prismatic joint. Lift target travel is 0–1.25 m at 0.65 m/s. Cargo remains dynamic: the pallet has three runners, a deck and a crate made of shared collision and render pieces. No snap-to-fork attachment, forced cargo teleportation or invisible carrying constraint is used. The world uses eight constraint-solver iterations and modest cargo damping as provisional stability settings. Normal collapse stays physical. A recovery guard rebuilds the scene only for clearly pathological states (nonfinite transforms, invalid quaternion, extreme velocities or bodies far outside the warehouse). No developer playground or runtime debug UI is provided.
 
 ## Production
 
 Run `make build` and serve `dist/` from any static web server. The Vite preview command is for local verification, not production hosting. Production containerization, portfolio overlay and deployment verification are deferred to D09.
 
-The formal fl-validator acceptance run is deferred until the end of development, per fl-prod. Run high-risk physics and movement checks incrementally during D03–D06.
+The formal fl-validator acceptance run is deferred until the end of development, per fl-prod. Run the high-risk physics and movement checks locally now and complete the [D06 gameplay gate](docs/gameplay-gate.md) before D07.

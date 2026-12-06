@@ -1,13 +1,13 @@
 export type Vec3 = [number, number, number];
 
 const floor = { width: 12, depth: 10, thickness: 0.25, top: 0 };
-const maxSceneY = 2.2;
+const maxSceneY = 2.6;
 const centerY = (maxSceneY + floor.top - floor.thickness) / 2;
 
 export const sceneConfig = {
   background: '#dce8f0',
   floor,
-  // This volume includes the entire blockout, including the forklift mast.
+  // This volume includes the entire blockout, including the forklift mast and two-pallet stacks.
   bounds: {
     min: [-floor.width / 2, floor.top - floor.thickness, -floor.depth / 2] as Vec3,
     max: [floor.width / 2, maxSceneY, floor.depth / 2] as Vec3,

@@ -1,3 +1,4 @@
+import { useSceneReset } from './reset';
 import { CameraController } from './CameraController';
 import { sceneConfig } from './config';
 import type { Vec3 } from './config';
@@ -21,6 +22,7 @@ function Box({ position, size, color }: BoxProps) {
 
 export function WarehouseScene({ onReady }: { onReady: () => void }) {
   const { floor, background } = sceneConfig;
+  const reset = useSceneReset();
   return (
     <>
       <color attach="background" args={[background]} />
@@ -30,8 +32,8 @@ export function WarehouseScene({ onReady }: { onReady: () => void }) {
         <Box key={box.id} position={box.position} size={box.size} color={box.color} />
       ))}
       <gridHelper args={[10, 10, '#748c98', '#899da7']} position={[0, floor.top + 0.005, 0]} />
-      <CargoPhysics onReady={onReady} />
-      <CameraController />
+      <CargoPhysics onReady={onReady} reset={reset} />
+      <CameraController reset={reset} />
     </>
   );
 }

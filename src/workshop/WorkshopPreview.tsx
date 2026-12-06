@@ -2,18 +2,22 @@ import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { ForkliftModel, ForkCarriageModel } from '../vehicle/ForkliftModel';
+import type { ForkliftBuildV1 } from '../vehicle/assets/catalog';
+import { mountedBuildSignature } from '../vehicle/assets/mountedBuild';
 
 interface PreviewProps {
   view: number;
+  build: ForkliftBuildV1;
   onReady: () => void;
 }
 
 export const PREVIEW_STEP = Math.PI / 4;
 
-export function WorkshopPreview({ view, onReady }: PreviewProps) {
+export function WorkshopPreview({ view, onReady, build }: PreviewProps) {
   const model = useRef<Group>(null);
   const wheels = useRef(new Map<string, Group>());
   const reported = useRef(false);
+  const reportedBuild = useRef<ForkliftBuildV1 | null>(null);
   const reducedMotion = useRef(false);
 
   useEffect(() => {
@@ -37,6 +41,13 @@ export function WorkshopPreview({ view, onReady }: PreviewProps) {
       model.current.rotation.y = next;
       gl.domElement.dataset.previewYaw = next.toFixed(5);
       gl.domElement.dataset.previewMoving = String(next !== view);
+      if (reportedBuild.current !== build) {
+        const signature = mountedBuildSignature(model.current);
+        if (signature !== null) {
+          gl.domElement.dataset.visualBuild = signature;
+          reportedBuild.current = build;
+        }
+      }
     }
     // Readiness means at least one render has actually submitted geometry.
     if (!reported.current && size.width > 0 && size.height > 0 && gl.info.render.calls > 0) {
@@ -65,8 +76,8 @@ export function WorkshopPreview({ view, onReady }: PreviewProps) {
       </mesh>
       <gridHelper args={[12, 24, '#8eafb0', '#b9d1d1']} position={[0, -0.31, 0]} />
       <group ref={model}>
-        <ForkliftModel wheels={wheels.current} />
-        <ForkCarriageModel />
+        <ForkliftModel wheels={wheels.current} build={build} />
+        <ForkCarriageModel build={build} />
       </group>
     </>
   );

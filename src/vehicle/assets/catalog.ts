@@ -1,0 +1,116 @@
+import { classicWheel, classicFork, classicCabin, classicBody, classicRear } from './geometry';
+import type { AssetGeometry } from './geometry';
+
+export const FORKLIFT_SLOTS = ['wheels', 'forks', 'cabin', 'body', 'rear'] as const;
+export type ForkliftSlot = typeof FORKLIFT_SLOTS[number];
+
+interface AssetMetadata<S extends ForkliftSlot> {
+  slot: S;
+  id: `${S}-${string}`;
+  name: string;
+  subtitle: string;
+}
+
+export type AssetEntry<S extends ForkliftSlot = ForkliftSlot> = AssetMetadata<S> & (
+  | { status: 'ready'; geometry: AssetGeometry; provenance: string }
+  | { status: 'planned'; geometry?: never; provenance?: never }
+);
+export type ReadyAsset = Extract<AssetEntry, { status: 'ready' }>;
+
+const CLASSIC_SOURCE = 'Existing repository-authored procedural forklift geometry; no external model or texture.';
+
+export const assetCatalog = {
+  wheels: [
+    { slot: 'wheels', id: 'wheels-classic', name: 'Workhorse', subtitle: 'Classic wheels', status: 'ready', geometry: classicWheel, provenance: CLASSIC_SOURCE },
+    { slot: 'wheels', id: 'wheels-monster', name: 'Mud Munchers', subtitle: 'Chunky treads', status: 'planned' },
+    { slot: 'wheels', id: 'wheels-neon', name: 'Neon Rollers', subtitle: 'Sci-fi rims', status: 'planned' },
+  ],
+  forks: [
+    { slot: 'forks', id: 'forks-classic', name: 'Steel Twins', subtitle: 'Classic forks', status: 'ready', geometry: classicFork, provenance: CLASSIC_SOURCE },
+    { slot: 'forks', id: 'forks-claw', name: 'Robo Claws', subtitle: 'Robot-inspired', status: 'planned' },
+    { slot: 'forks', id: 'forks-brick', name: 'Brick Lifts', subtitle: 'Toy-block style', status: 'planned' },
+  ],
+  cabin: [
+    { slot: 'cabin', id: 'cabin-classic', name: 'Workshop Cage', subtitle: 'Classic cabin', status: 'ready', geometry: classicCabin, provenance: CLASSIC_SOURCE },
+    { slot: 'cabin', id: 'cabin-bubble', name: 'Bubble Pilot', subtitle: 'Rounded cockpit', status: 'planned' },
+    { slot: 'cabin', id: 'cabin-robot', name: 'Bot Head', subtitle: 'Friendly robot', status: 'planned' },
+  ],
+  body: [
+    { slot: 'body', id: 'body-classic', name: 'Yard Worker', subtitle: 'Classic body', status: 'ready', geometry: classicBody, provenance: CLASSIC_SOURCE },
+    { slot: 'body', id: 'body-brick', name: 'Block Builder', subtitle: 'Toy-block panels', status: 'planned' },
+    { slot: 'body', id: 'body-space', name: 'Space Tug', subtitle: 'Futuristic shell', status: 'planned' },
+  ],
+  rear: [
+    { slot: 'rear', id: 'rear-classic', name: 'Counterweight', subtitle: 'Classic rear', status: 'ready', geometry: classicRear, provenance: CLASSIC_SOURCE },
+    { slot: 'rear', id: 'rear-battery', name: 'Power Cell', subtitle: 'Battery housing', status: 'planned' },
+    { slot: 'rear', id: 'rear-booster', name: 'Turbo Buddy', subtitle: 'Decorative boosters', status: 'planned' },
+  ],
+} as const satisfies { [S in ForkliftSlot]: readonly AssetEntry<S>[] };
+
+export type AssetId<S extends ForkliftSlot> = typeof assetCatalog[S][number]['id'];
+
+export interface ForkliftBuildV1 {
+  readonly version: 1;
+  readonly slots: { readonly [S in ForkliftSlot]: AssetId<S> };
+}
+
+export const DEFAULT_BUILD: ForkliftBuildV1 = Object.freeze({
+  version: 1,
+  slots: Object.freeze({
+    wheels: 'wheels-classic',
+    forks: 'forks-classic',
+    cabin: 'cabin-classic',
+    body: 'body-classic',
+    rear: 'rear-classic',
+  }),
+});
+
+export function availableAsset(slot: ForkliftSlot, id: unknown): ReadyAsset | undefined {
+  const entries: readonly AssetEntry[] = assetCatalog[slot];
+  return entries.find((entry): entry is ReadyAsset => entry.status === 'ready' && entry.id === id);
+}
+
+export function resolveAsset(slot: ForkliftSlot, id: unknown): ReadyAsset {
+  const asset = availableAsset(slot, id) ?? availableAsset(slot, DEFAULT_BUILD.slots[slot]);
+  if (!asset) throw new Error('Missing default visual asset for ' + slot);
+  return asset;
+}
+
+function resolveId<S extends ForkliftSlot>(slot: S, value: unknown): AssetId<S> {
+  // The slot-indexed catalog has already checked that the ID belongs to
+  // this slot and has renderable geometry.
+  return resolveAsset(slot, value).id as AssetId<S>;
+}
+
+function objectRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown> : undefined;
+}
+
+// C04 will use this boundary for persisted JSON. Never interpret IDs as
+// file paths or URLs, and never accept unfinished assets as selections.
+export function sanitizeBuild(value: unknown): ForkliftBuildV1 {
+  const record = objectRecord(value);
+  if (record?.version !== 1) return DEFAULT_BUILD;
+  const slots = objectRecord(record.slots);
+  return {
+    version: 1,
+    slots: {
+      wheels: resolveId('wheels', slots?.wheels),
+      forks: resolveId('forks', slots?.forks),
+      cabin: resolveId('cabin', slots?.cabin),
+      body: resolveId('body', slots?.body),
+      rear: resolveId('rear', slots?.rear),
+    },
+  };
+}
+
+export function selectAsset(build: ForkliftBuildV1, slot: ForkliftSlot, id: unknown): ForkliftBuildV1 {
+  const asset = availableAsset(slot, id);
+  if (!asset || asset.id === build.slots[slot]) return build;
+  return sanitizeBuild({ version: 1, slots: { ...build.slots, [slot]: asset.id } });
+}
+
+export function buildSignature(build: ForkliftBuildV1): string {
+  return FORKLIFT_SLOTS.map((slot) => resolveAsset(slot, build.slots[slot]).id).join('|');
+}

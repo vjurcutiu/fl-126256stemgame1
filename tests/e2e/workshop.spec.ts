@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
+const classicSignature = 'wheels-classic|forks-classic|cabin-classic|body-classic|rear-classic';
+
 async function workshopReady(page: Page) {
   const workshop = page.getByTestId('workshop');
   await expect(workshop).toBeVisible();
@@ -10,6 +12,7 @@ async function workshopReady(page: Page) {
   const canvas = workshop.locator('canvas');
   await expect(canvas).toBeVisible();
   await expect(canvas).not.toHaveAttribute('data-physics-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-visual-build', classicSignature);
   return workshop;
 }
 
@@ -22,6 +25,7 @@ async function warehouseReady(page: Page) {
   await expect(canvas).toHaveAttribute('data-physics-ready', 'true');
   await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
   await expect(canvas).toHaveAttribute('data-reset-epoch', '0');
+  await expect(canvas).toHaveAttribute('data-visual-build', classicSignature);
   return canvas;
 }
 
@@ -42,6 +46,11 @@ test('C01-T01 workshop preview, categories and navigation', async ({ page }) => 
     await expect(panel.getByText(selected, { exact: true })).toBeVisible();
     await expect(panel.getByText('FITTED', { exact: true })).toHaveCount(1);
     await expect(panel.getByText('PLANNED', { exact: true })).toHaveCount(2);
+    const fitted = panel.getByRole('button', { name: new RegExp(selected) });
+    await expect(fitted).toBeEnabled();
+    await expect(fitted).toHaveAttribute('aria-pressed', 'true');
+    await fitted.click();
+    await expect(panel.locator('button:disabled')).toHaveCount(2);
   }
   const canvas = workshop.locator('canvas');
   await workshop.getByRole('button', { name: 'Rotate preview right' }).click();
@@ -119,4 +128,23 @@ test('C01-T03 desktop layout and keyboard category controls', async ({ page }, t
       body: await page.screenshot(), contentType: 'image/png',
     });
   }
+});
+
+test('C02-T03 shared default assembly follows gameplay reset, wheel and fork motion', async ({ page }) => {
+  await page.goto('/#/workshop');
+  const workshop = await workshopReady(page);
+  await workshop.getByRole('link', { name: 'Play in the warehouse' }).click();
+  const canvas = await warehouseReady(page);
+  await page.keyboard.down('w');
+  await expect.poll(async () => Math.abs(Number(await canvas.getAttribute('data-forklift-wheel-angle')))).toBeGreaterThan(0.05);
+  await page.keyboard.up('w');
+  await page.keyboard.down('z');
+  await expect.poll(async () => Number(await canvas.getAttribute('data-fork-height'))).toBeGreaterThan(0.15);
+  await page.keyboard.up('z');
+  await expect(canvas).toHaveAttribute('data-visual-build', classicSignature);
+  await page.keyboard.press('r');
+  await expect(canvas).toHaveAttribute('data-reset-epoch', '1');
+  await expect(canvas).toHaveAttribute('data-visual-build', classicSignature);
+  await page.getByRole('link', { name: 'Workshop', exact: true }).click();
+  await workshopReady(page);
 });

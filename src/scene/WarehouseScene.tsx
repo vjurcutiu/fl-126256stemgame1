@@ -4,6 +4,7 @@ import { sceneConfig } from './config';
 import type { Vec3 } from './config';
 import { warehouseLayout } from './layout';
 import { CargoPhysics } from '../physics/CargoPhysics';
+import type { ForkliftBuildV1 } from '../vehicle/assets/catalog';
 
 interface BoxProps {
   position: Vec3;
@@ -20,7 +21,7 @@ function Box({ position, size, color }: BoxProps) {
   );
 }
 
-export function WarehouseScene({ onReady }: { onReady: () => void }) {
+export function WarehouseScene({ onReady, build }: { onReady: () => void; build: ForkliftBuildV1 }) {
   const { floor, background } = sceneConfig;
   const reset = useSceneReset();
   return (
@@ -32,7 +33,7 @@ export function WarehouseScene({ onReady }: { onReady: () => void }) {
         <Box key={box.id} position={box.position} size={box.size} color={box.color} />
       ))}
       <gridHelper args={[10, 10, '#748c98', '#899da7']} position={[0, floor.top + 0.005, 0]} />
-      <CargoPhysics onReady={onReady} reset={reset} />
+      <CargoPhysics onReady={onReady} reset={reset} build={build} />
       <CameraController reset={reset} />
     </>
   );

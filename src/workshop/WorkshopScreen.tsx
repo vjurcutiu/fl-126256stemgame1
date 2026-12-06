@@ -5,6 +5,8 @@ import { RenderBoundary, RenderError } from '../scene/RenderBoundary';
 import { workshopCategories } from './categories';
 import type { WorkshopCategoryId } from './categories';
 import { PREVIEW_STEP, WorkshopPreview } from './WorkshopPreview';
+import { buildSignature, DEFAULT_BUILD } from '../vehicle/assets/catalog';
+import type { ForkliftBuildV1, ForkliftSlot } from '../vehicle/assets/catalog';
 
 function PartIllustration({ slot }: { slot: WorkshopCategoryId }) {
   // Neutral line/shape illustrations indicate the slot, not a finished
@@ -26,12 +28,16 @@ function PartIllustration({ slot }: { slot: WorkshopCategoryId }) {
   );
 }
 
-export function WorkshopScreen() {
+export function WorkshopScreen({ build, onSelect }: {
+  build: ForkliftBuildV1; onSelect: (slot: ForkliftSlot, id: string) => void;
+}) {
   const [category, setCategory] = useState<WorkshopCategoryId>('wheels');
   const [view, setView] = useState(0);
   const [ready, setReady] = useState(false);
   const markReady = useCallback(() => setReady(true), []);
   const active = workshopCategories.find((item) => item.id === category)!;
+  const readyCount = active.options.filter((option) => option.status === 'ready').length;
+  const isClassic = buildSignature(build) === buildSignature(DEFAULT_BUILD);
 
   function selectByKeyboard(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const count = workshopCategories.length;
@@ -72,13 +78,13 @@ export function WorkshopScreen() {
                 dpr={[1, 1.5]}
                 fallback={<RenderError />}
               >
-                <WorkshopPreview view={view} onReady={markReady} />
+                <WorkshopPreview view={view} onReady={markReady} build={build} />
               </Canvas>
             </RenderBoundary>
           </div>
           <div className="workshop-viewbar">
             <button type="button" className="workshop-icon-button" aria-label="Rotate preview left" onClick={() => setView((angle) => angle - PREVIEW_STEP)}>↶</button>
-            <div><strong>Classic build</strong><span>Inspect from every side</span></div>
+            <div><strong>{isClassic ? 'Classic build' : 'Your build'}</strong><span>Inspect from every side</span></div>
             <button type="button" className="workshop-icon-button" aria-label="Rotate preview right" onClick={() => setView((angle) => angle + PREVIEW_STEP)}>↷</button>
             <button type="button" className="workshop-text-button" onClick={() => setView(0)}>Reset view</button>
           </div>
@@ -104,16 +110,28 @@ export function WorkshopScreen() {
             ))}
           </div>
           <div className="workshop-options" id="workshop-options" role="tabpanel" aria-labelledby={'workshop-tab-' + category}>
-            <div className="workshop-options-heading"><h3>{active.label}</h3><span>1 of 3 ready</span></div>
-            {active.options.map((option, index) => (
-              <div key={option.name} className={'workshop-option' + (index === 0 ? ' is-selected' : ' is-upcoming')}>
-                <div className="workshop-option-art"><PartIllustration slot={category}/></div>
-                <div className="workshop-option-text"><strong>{option.name}</strong><span>{option.subtitle}</span></div>
-                {index === 0 ? <span className="workshop-option-status">FITTED</span> : <span className="workshop-option-status">PLANNED</span>}
-              </div>
-            ))}
+            <div className="workshop-options-heading"><h3>{active.label}</h3><span>{readyCount} of {active.options.length} ready</span></div>
+            {active.options.map((option) => {
+              const fitted = option.id === build.slots[category];
+              const planned = option.status !== 'ready';
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={'workshop-option' + (fitted ? ' is-selected' : planned ? ' is-upcoming' : '')}
+                  disabled={planned}
+                  aria-pressed={fitted}
+                  data-asset-id={option.id}
+                  onClick={() => onSelect(category, option.id)}
+                >
+                  <span className="workshop-option-art"><PartIllustration slot={category}/></span>
+                  <span className="workshop-option-text"><strong>{option.name}</strong><span>{option.subtitle}</span></span>
+                  <span className="workshop-option-status">{fitted ? 'FITTED' : planned ? 'PLANNED' : 'FIT'}</span>
+                </button>
+              );
+            })}
           </div>
-          <p className="workshop-hint">The classic build is ready to drive. More swappable designs are in development.</p>
+          <p className="workshop-hint">{readyCount === active.options.length ? 'Try another part or take your build into the warehouse.' : 'The classic build is ready to drive. More swappable designs are in development.'}</p>
           <a className="workshop-play" href="#/play"><span>Play in the warehouse</span><span aria-hidden="true">▶</span></a>
         </section>
       </div>

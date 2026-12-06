@@ -137,3 +137,8 @@
   .workshop-footer { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .workshop * { scroll-behavior: auto !important; } }
+
+/* Asset cards become real selection controls when their geometry is ready. */
+.workshop-option { width: 100%; text-align: left; }
+.workshop-option:disabled { cursor: default; opacity: 1; }
+.workshop-option:not(:disabled):hover { border-color: #2f9284; }

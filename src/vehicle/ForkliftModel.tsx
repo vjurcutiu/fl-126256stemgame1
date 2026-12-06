@@ -1,35 +1,59 @@
 import type { Group } from 'three';
-import { forkliftConfig, chassisParts, liftParts, forkliftWheels } from './config';
+import type { Vec3 } from '../scene/config';
+import { bodyMount, rearMount, cabinMount, mastMount, forkMounts, wheelMounts } from './assets/mounts';
+import { commonMast } from './assets/geometry';
+import type { VisualMesh, WheelSide } from './assets/geometry';
+import { DEFAULT_BUILD, resolveAsset } from './assets/catalog';
+import type { ForkliftBuildV1, ForkliftSlot } from './assets/catalog';
 
-export function ForkliftModel({ wheels }: { wheels: Map<string, Group> }) {
-  const { wheelRadius, wheelWidth } = forkliftConfig;
+function MeshParts({ meshes }: { meshes: readonly VisualMesh[] }) {
   return (
     <>
-      {chassisParts.map((part) => (
-        <mesh key={part.id} position={part.position}>
-          <boxGeometry args={part.size} />
-          <meshStandardMaterial color={part.color} roughness={0.85} />
+      {meshes.map((part) => (
+        <mesh key={part.id} position={part.position} rotation={part.rotation}>
+          {part.shape === 'box'
+            ? <boxGeometry args={part.size} />
+            : <cylinderGeometry args={[part.radius, part.radius, part.height, part.segments]} />}
+          <meshStandardMaterial
+            color={part.color}
+            roughness={part.roughness}
+            metalness={part.metalness}
+            emissive={part.emissive}
+            emissiveIntensity={part.emissiveIntensity}
+          />
         </mesh>
       ))}
-      {forkliftWheels.map((wheel) => (
+    </>
+  );
+}
+
+function AssetGroup({ build, slot, position, side = 1 }: {
+  build: ForkliftBuildV1; slot: ForkliftSlot; position?: Vec3; side?: WheelSide;
+}) {
+  const asset = resolveAsset(slot, build.slots[slot]);
+  return (
+    <group name={'visual-' + asset.id} position={position} userData={{ forkliftSlot: slot, assetId: asset.id }}>
+      <MeshParts meshes={asset.geometry(side)} />
+    </group>
+  );
+}
+
+export function ForkliftModel({ wheels, build = DEFAULT_BUILD }: { wheels: Map<string, Group>; build?: ForkliftBuildV1 }) {
+  return (
+    <>
+      <AssetGroup build={build} slot="body" position={bodyMount.position} />
+      <AssetGroup build={build} slot="rear" position={rearMount.position} />
+      <AssetGroup build={build} slot="cabin" position={cabinMount.position} />
+      <group name="common-mast" position={mastMount.position}>
+        <MeshParts meshes={commonMast(1)} />
+      </group>
+      {wheelMounts.map((wheel) => (
         <group key={wheel.id} position={wheel.position}>
           <group ref={(group) => {
             if (group) wheels.set(wheel.id, group);
             else wheels.delete(wheel.id);
           }}>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[wheelRadius, wheelRadius, wheelWidth, 20]} />
-              <meshStandardMaterial color="#26333d" roughness={0.95} />
-            </mesh>
-            <mesh position={[0, 0, wheel.side * (wheelWidth / 2 + 0.012)]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.14, 0.14, 0.025, 16]} />
-              <meshStandardMaterial color="#8d9aa2" roughness={0.7} />
-            </mesh>
-            {/* A visible wheel marking makes rotation apparent in the blockout. */}
-            <mesh position={[0.075, 0, wheel.side * (wheelWidth / 2 + 0.03)]}>
-              <boxGeometry args={[0.09, 0.035, 0.015]} />
-              <meshStandardMaterial color="#435361" />
-            </mesh>
+            <AssetGroup build={build} slot="wheels" side={wheel.side} />
           </group>
         </group>
       ))}
@@ -37,15 +61,12 @@ export function ForkliftModel({ wheels }: { wheels: Map<string, Group> }) {
   );
 }
 
-/** A separate rendered group follows the actual dynamic lift carriage. */
-export function ForkCarriageModel() {
+/** Separate visual root follows the real dynamic carriage, unchanged. */
+export function ForkCarriageModel({ build = DEFAULT_BUILD }: { build?: ForkliftBuildV1 }) {
   return (
     <>
-      {liftParts.map((part) => (
-        <mesh key={part.id} position={part.position}>
-          <boxGeometry args={part.size} />
-          <meshStandardMaterial color={part.color} roughness={0.85} />
-        </mesh>
+      {forkMounts.map((part) => (
+        <AssetGroup key={part.id} build={build} slot="forks" position={part.position} side={part.position[2] < 0 ? -1 : 1} />
       ))}
     </>
   );

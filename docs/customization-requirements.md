@@ -1,6 +1,6 @@
 # Customization workshop — requirements and implementation batches
 
-**Status:** C01 workshop foundation implemented; fresh automated and visual acceptance pending. C02–C06 remain planned. See [C01 implementation record](C01-status.md).
+**Status:** C01 workshop foundation and C02 visual assembly implemented; fresh automated and visual acceptance pending. C03–C06 remain planned. See [C01 implementation record](C01-status.md) and [C02 implementation record](C02-status.md).
 
 **Decision:** The owner accepted the playable forklift module on 2026-12-06 and requested five groups of interchangeable, cool/funny visual parts, three variants per group. This extends the original pre-contract desktop demo; it is not a claim that the Upwork client explicitly required this expansion. Follow the [main requirements](../REQUIREMENTS.md) and [fl-prod process](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
 
@@ -123,11 +123,11 @@ Acceptance:
 ### C02 — Five-slot model assembly and attachment contract
 **Complexity:** Moderate. **Dependencies:** C01. **Features:** C-F02, C-F03–C-F08.
 
-- [ ] Define slot-specific asset IDs, catalog metadata, default configuration, assembly components and validation.
-- [ ] Extract body/cabin/rear visuals from the existing chassis mesh, leave the common mast shared and use existing wheel and fork mounting coordinates.
-- [ ] Share exact assembly components between preview and gameplay; retain wheel refs and separate moving fork carriage.
-- [ ] Establish geometry envelopes and asset contract tests before authoring variants. Keep the default visual assembly aligned with the accepted blockout.
-- [ ] No changes to Rapier controller, runtime, collision groups or authoritative physical dimensions.
+- [x] Define slot-specific asset IDs, catalog metadata, default configuration, assembly components and validation.
+- [x] Extract body/cabin/rear visuals from the existing chassis mesh, leave the common mast shared and use existing wheel and fork mounting coordinates.
+- [x] Share exact assembly components between preview and gameplay; retain wheel refs and separate moving fork carriage.
+- [x] Establish geometry envelopes and asset contract tests before authoring variants. Keep the default visual assembly aligned with the accepted blockout (execution and visual review pending).
+- [x] No changes to Rapier controller, runtime, collision groups or authoritative physical dimensions.
 
 Acceptance:
 - C02-T01 (unit): five required slots; valid/default selection, wrong-slot rejection and unknown-ID fallback.

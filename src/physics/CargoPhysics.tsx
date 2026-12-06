@@ -10,6 +10,8 @@ import { driveInputFromKeys } from '../vehicle/drive';
 import { useDrivingInput } from '../vehicle/useDrivingInput';
 import { PhysicsRuntime } from './runtime';
 import type { SceneResetSignal } from '../scene/resetSignal';
+import type { ForkliftBuildV1 } from '../vehicle/assets/catalog';
+import { mountedBuildSignature } from '../vehicle/assets/mountedBuild';
 
 function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   const position = body.translation();
@@ -18,7 +20,7 @@ function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   mesh.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
 }
 
-export function CargoPhysics({ onReady, reset }: { onReady: () => void; reset: SceneResetSignal }) {
+export function CargoPhysics({ onReady, reset, build }: { onReady: () => void; reset: SceneResetSignal; build: ForkliftBuildV1 }) {
   const observedReset = useRef(reset.generation);
   const runtime = useRef<PhysicsRuntime | null>(null);
   const meshes = useRef(new Map<string, Group>());
@@ -27,6 +29,7 @@ export function CargoPhysics({ onReady, reset }: { onReady: () => void; reset: S
   const wheelMeshes = useRef(new Map<string, Group>());
   const heldKeys = useDrivingInput();
   const reported = useRef(false);
+  const reportedBuild = useRef<ForkliftBuildV1 | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
@@ -103,6 +106,13 @@ export function CargoPhysics({ onReady, reset }: { onReady: () => void; reset: S
       if (forkCarriage.current) {
         syncTransform(forkCarriage.current, vehicle.carriage);
         canvas.dataset.forkHeight = (forkCarriage.current.position.y - mesh.position.y).toFixed(5);
+        if (reportedBuild.current !== build) {
+          const signature = mountedBuildSignature(mesh, forkCarriage.current);
+          if (signature !== null) {
+            canvas.dataset.visualBuild = signature;
+            reportedBuild.current = build;
+          }
+        }
       }
       canvas.dataset.liftTarget = vehicle.liftTarget.toFixed(5);
       canvas.dataset.liftPressureRelieved = String(vehicle.liftPressureRelieved);
@@ -165,10 +175,10 @@ export function CargoPhysics({ onReady, reset }: { onReady: () => void; reset: S
         </group>
       ))}
       <group ref={forkliftMesh} position={forkliftConfig.spawn}>
-        <ForkliftModel wheels={wheelMeshes.current} />
+        <ForkliftModel wheels={wheelMeshes.current} build={build} />
       </group>
       <group ref={forkCarriage} position={forkliftConfig.spawn}>
-        <ForkCarriageModel />
+        <ForkCarriageModel build={build} />
       </group>
     </>
   );

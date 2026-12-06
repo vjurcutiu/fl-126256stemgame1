@@ -207,8 +207,8 @@ Acceptance checks:
 
 **Testing complexity: Moderate for deployment; cumulative high-risk gameplay validation.** Depends on D01–D08, C01–C06 and M01–M05. Features: F01–F18. Also depends on G01–G05, G07–G08; no G06 implementation dependency.
 
-- [ ] Prepare documented, portable static frontend production deployment; Docker/Caddy configuration if needed for the established hosting workflow.
-- [ ] Keep client-portable production configuration independent from the optional portfolio deployment overlay.
+- [x] Prepare documented, portable static frontend production deployment with Caddy, Compose and local build artifact validation. See [deployment guide](docs/deployment.md); actual deployment validation pending.
+- [x] Keep client-portable production configuration independent from the optional portfolio deployment overlay. The optional Hedge route uses a distinct frontend alias and no public application port.
 - [ ] Deploy the portfolio demo to its own subdomain under vladjurcutiu.com using the approved fl-prod hosting approach. Do not hardcode a portfolio hostname in the application.
 - [ ] Run unit, simulation, integration, visual and Codex/Playwright exploratory suites; use fl-validator for formal end-of-development acceptance.
 - [ ] Record results, remaining defects, performance evidence and deployment validation; maintain feature-to-test traceability and prepare the handoff feature/test matrix PDF when appropriate.

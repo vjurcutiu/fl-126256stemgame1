@@ -10,3 +10,6 @@ test-results/
 *.local
 *.log
 .DS_Store
+
+__pycache__/
+*.pyc

@@ -117,6 +117,6 @@ The warehouse uses metres, kilograms and seconds, with +Y up. The runtime steps 
 
 ## Production
 
-Run `make build` and serve `dist/` from any static web server. The Vite preview command is for local verification, not production hosting. Production containerization, portfolio overlay and deployment verification are deferred to D09.
+Run `make build` and serve `dist/` from any static web server. The Vite preview command is for local verification, not production hosting. A portable Caddy production stack and optional Hedge portfolio overlay are provided. Run `make prod` for independent local production on port 8086, or `make deploy` to build and upload the portfolio frontend using the existing Hetzner SSH/Doppler setup. For first-time DNS and Hedge routing, see [deployment guide](docs/deployment.md). Use `make deploy-smoke` after the route is active. Actual deployment and final acceptance remain pending.
 
 The formal fl-validator acceptance run is deferred until the end of development, per fl-prod. The next module is [C01–C06 customization](docs/customization-requirements.md); keep the gameplay regression checks and [D06 gameplay checklist](docs/gameplay-gate.md) as the baseline for visual integration. Complete final D07–D09 after C06.

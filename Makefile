@@ -2,6 +2,10 @@
 .PHONY: help deps init dev dev-lan build preview typecheck test test-unit test-simulation test-e2e smoke asset-check
 
 help:
+	@echo make deploy          - build and upload to the isolated Hetzner portfolio frontend
+	@echo make deploy-smoke    - verify public HTTPS HTML, health and entry assets
+	@echo make prod            - build and serve portable production on loopback port 8086
+	@echo make test-deploy     - offline deploy contract tests
 	@echo make dev             - ensure dependencies, build and start at http://127.0.0.1:5173
 	@echo make dev-lan         - same development server, accessible on a trusted local network
 	@echo make test            - ensure dependencies, run unit, simulation, build and browser tests
@@ -55,3 +59,45 @@ smoke: deps
 
 asset-check: deps
 	node .agents/skills/game-asset-creator/scripts/validate-asset.mjs
+
+# Independent client production; optional portfolio uses Hedge's edge network.
+PYTHON ?= python
+DOPPLER ?= doppler
+DOPPLER_PROJECT ?= scipio
+DOPPLER_CONFIG ?= prd
+STEMGAME_REMOTE_DIR ?= /srv/fl-126256stemgame1
+STEMGAME_SSH_TARGET ?=
+STEMGAME_PUBLIC_ORIGIN ?= https://stemgame.vladjurcutiu.com
+STEMGAME_HTTP_PORT ?= 8086
+export STEMGAME_HTTP_PORT
+PROD_COMPOSE := docker compose -p stemgame-local -f compose.prod.yaml
+
+.PHONY: prod-check prod prod-status prod-logs test-deploy deploy deploy-smoke
+
+prod-check:
+	$(PROD_COMPOSE) config --quiet
+
+prod: build prod-check
+	$(PYTHON) scripts/deploy.py --check-dist
+	$(PROD_COMPOSE) up -d --build --wait --wait-timeout 90
+
+prod-status:
+	$(PROD_COMPOSE) ps
+
+prod-logs:
+	$(PROD_COMPOSE) logs --tail 120 -f frontend
+
+test-deploy:
+	$(PYTHON) -m unittest discover -s scripts/tests -p "test_*.py" -v
+
+# Build locally before injecting Doppler SSH credentials. No server clone,
+# npm installation on the VPS or application secrets in the upload.
+deploy: build
+ifeq ($(strip $(STEMGAME_SSH_TARGET)),)
+	$(DOPPLER) run -p $(DOPPLER_PROJECT) -c $(DOPPLER_CONFIG) -- $(PYTHON) scripts/deploy.py --remote-dir "$(STEMGAME_REMOTE_DIR)"
+else
+	$(PYTHON) scripts/deploy.py --remote-dir "$(STEMGAME_REMOTE_DIR)" --ssh-target "$(STEMGAME_SSH_TARGET)"
+endif
+
+deploy-smoke:
+	$(PYTHON) scripts/deploy.py --smoke "$(STEMGAME_PUBLIC_ORIGIN)"

@@ -1,0 +1,17 @@
+# Static hash-routed application. The outer proxy owns TLS.
+{
+    auto_https off
+    admin off
+}
+
+:80 {
+    root * /srv/stemgame
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        Cache-Control no-cache
+    }
+    # Both application routes use URL fragments; missing assets must be 404.
+    file_server
+}

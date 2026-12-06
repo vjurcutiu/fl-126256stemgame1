@@ -1,0 +1,14 @@
+# Optional portfolio overlay; Docker Compose v2.24.4+.
+services:
+  frontend:
+    ports: !reset []
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - stemgame-frontend
+
+networks:
+  edge:
+    external: true
+    name: hetzner_edge

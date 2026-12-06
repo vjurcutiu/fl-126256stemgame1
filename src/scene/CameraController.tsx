@@ -8,6 +8,10 @@ import { chaseAlpha, perspectiveFov, perspectiveRig } from './cameraViews';
 import type { CameraMode } from './cameraViews';
 import { applyDriverCutaway } from './driverCutaway';
 import { sceneConfig } from './config';
+import type { Vec3 } from './config';
+import { CAMERA_CLEARANCE, solveChaseCamera } from './cameraObstacles';
+import { cameraRoom, cameraObstacles } from './warehouseCameraObstacles';
+import { forkMounts } from '../vehicle/assets/mounts';
 import {
   boundsCorners, cameraPosition, fitOrthographicZoom,
   isRotating, normalizeTurn,
@@ -23,9 +27,11 @@ function setData(canvas: HTMLCanvasElement, name: string, value: string) {
   if (canvas.dataset[name] !== value) canvas.dataset[name] = value;
 }
 
-export function CameraController({ reset, turns, mode, vehicle }: {
+export function CameraController({ reset, turns, mode, vehicle, carriage, cargoRoots }: {
   reset: SceneResetSignal; turns: CameraTurnSignal; mode: CameraMode;
   vehicle: RefObject<Group | null>;
+  carriage: RefObject<Group | null>;
+  cargoRoots: RefObject<Map<string, Group>>;
 }) {
   const observedReset = useRef(reset.generation);
   const get = useThree((state) => state.get);
@@ -34,7 +40,15 @@ export function CameraController({ reset, turns, mode, vehicle }: {
   const previousMode = useRef<CameraMode>('isometric');
   const previousVehicle = useRef<Group | null>(null);
   const point = useRef(new Vector3());
-  const eye = useRef(new Vector3());
+  const reducedMotion = useRef(false);
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { reducedMotion.current = query.matches; };
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -78,7 +92,8 @@ export function CameraController({ reset, turns, mode, vehicle }: {
 
     if (activeMode !== 'isometric' && vehicleRoot) {
       const position = vehicleRoot.position;
-      const rig = perspectiveRig([position.x, position.y, position.z], yawFromQuaternion(vehicleRoot.quaternion), activeMode);
+      const lift = carriage.current ? carriage.current.position.y - position.y : 0;
+      const rig = perspectiveRig([position.x, position.y, position.z], yawFromQuaternion(vehicleRoot.quaternion), activeMode, lift);
       if (root.camera !== perspective) root.set({ camera: perspective });
       const aspect = width / height;
       const fov = perspectiveFov(activeMode, aspect);
@@ -87,13 +102,50 @@ export function CameraController({ reset, turns, mode, vehicle }: {
         perspective.fov = fov;
         perspective.updateProjectionMatrix();
       }
-      eye.current.set(...rig.eye);
-      const alpha = activeMode === 'first-person' ? 1 : chaseAlpha(delta, switched || resetChanged);
-      perspective.position.lerp(eye.current, alpha);
+      let moving = false;
+      if (activeMode === 'third-person') {
+        const snap = switched || resetChanged || reducedMotion.current;
+        const previous: Vec3 | null = snap ? null : [
+          perspective.position.x, perspective.position.y, perspective.position.z,
+        ];
+        // Reserve room for the near-plane corners at the actual aspect.
+        // On very wide screens this may exceed the base safety margin.
+        const nearHalfHeight = perspective.near * Math.tan(perspective.fov * Math.PI / 360);
+        const margin = Math.max(CAMERA_CLEARANCE, Math.hypot(nearHalfHeight * aspect, nearHalfHeight, perspective.near) + 0.03);
+        const solved = solveChaseCamera(rig.anchor, rig.eye, previous, chaseAlpha(delta, snap),
+          cameraRoom, cameraObstacles(cargoRoots.current), margin);
+        perspective.position.set(...solved.eye);
+        moving = solved.recovering;
+        setData(canvas, 'cameraBoomFraction', solved.desiredFraction.toFixed(5));
+        setData(canvas, 'cameraObstruction', solved.obstruction ?? 'none');
+        setData(canvas, 'cameraClear', String(solved.clear));
+        setData(canvas, 'cameraAnchorRaised', String(solved.anchorRaised));
+        delete canvas.dataset.driverForkTipsFramed;
+      } else {
+        // Driver eye stays rigidly attached to the vehicle. Do not apply
+        // chase smoothing or obstruction retraction inside the cab.
+        perspective.position.set(...rig.eye);
+        delete canvas.dataset.cameraBoomFraction;
+        delete canvas.dataset.cameraObstruction;
+        delete canvas.dataset.cameraClear;
+        delete canvas.dataset.cameraAnchorRaised;
+      }
       perspective.lookAt(...rig.target);
       perspective.updateMatrixWorld();
+      if (activeMode === 'first-person' && carriage.current) {
+        const forkRoot = carriage.current;
+        forkRoot.updateWorldMatrix(true, false);
+        const framed = forkMounts.every((mount) => {
+          const p = point.current.set(mount.position[0] + mount.size[0] / 2,
+            mount.position[1] + mount.size[1] / 2, mount.position[2])
+            .applyMatrix4(forkRoot.matrixWorld).project(perspective);
+          return Math.abs(p.x) < 0.99 && Math.abs(p.y) < 0.99 && Math.abs(p.z) <= 1;
+        });
+        // A projection check, not a claim that cargo cannot occlude a tip.
+        setData(canvas, 'driverForkTipsFramed', String(framed));
+      }
       setData(canvas, 'cameraProjection', 'perspective');
-      setData(canvas, 'cameraMoving', String(perspective.position.distanceToSquared(eye.current) > 0.0001));
+      setData(canvas, 'cameraMoving', String(moving));
       setData(canvas, 'cameraX', perspective.position.x.toFixed(5));
       setData(canvas, 'cameraY', perspective.position.y.toFixed(5));
       setData(canvas, 'cameraZ', perspective.position.z.toFixed(5));
@@ -109,6 +161,11 @@ export function CameraController({ reset, turns, mode, vehicle }: {
     if (root.camera !== overview) root.set({ camera: overview });
     const camera = overview;
     setData(canvas, 'cameraProjection', 'orthographic');
+    delete canvas.dataset.cameraBoomFraction;
+    delete canvas.dataset.cameraObstruction;
+    delete canvas.dataset.cameraClear;
+    delete canvas.dataset.cameraAnchorRaised;
+    delete canvas.dataset.driverForkTipsFramed;
     const position = cameraPosition(state.current, cameraRig);
     camera.position.set(...position);
     camera.lookAt(...cameraRig.target);

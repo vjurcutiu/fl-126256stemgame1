@@ -32,6 +32,8 @@ export function WarehouseScene({ onReady, build, reset, camera, touch, mode }: {
 }) {
   const { floor, background } = sceneConfig;
   const vehicle = useRef<Group>(null);
+  const carriage = useRef<Group>(null);
+  const cargoRoots = useRef(new Map<string, Group>());
   return (
     <>
       <color attach="background" args={[background]} />
@@ -41,8 +43,8 @@ export function WarehouseScene({ onReady, build, reset, camera, touch, mode }: {
         <Box key={box.id} position={box.position} size={box.size} color={box.color} />
       ))}
       <gridHelper args={[10, 10, '#748c98', '#899da7']} position={[0, floor.top + 0.005, 0]} />
-      <CargoPhysics onReady={onReady} reset={reset} build={build} touch={touch} vehicleRoot={vehicle} />
-      <CameraController reset={reset} turns={camera} mode={mode} vehicle={vehicle} />
+      <CargoPhysics onReady={onReady} reset={reset} build={build} touch={touch} vehicleRoot={vehicle} carriageRoot={carriage} cargoRoots={cargoRoots} />
+      <CameraController reset={reset} turns={camera} mode={mode} vehicle={vehicle} carriage={carriage} cargoRoots={cargoRoots} />
     </>
   );
 }

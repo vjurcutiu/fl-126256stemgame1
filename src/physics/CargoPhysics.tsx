@@ -21,14 +21,14 @@ function syncTransform(mesh: Mesh | Group, body: RigidBody) {
   mesh.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
 }
 
-export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot }: {
+export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot, carriageRoot, cargoRoots }: {
   onReady: () => void; reset: SceneResetSignal; build: ForkliftBuildV1; touch: TouchInput;
   vehicleRoot: RefObject<Group | null>;
+  carriageRoot: RefObject<Group | null>;
+  cargoRoots: RefObject<Map<string, Group>>;
 }) {
   const observedReset = useRef(reset.generation);
   const runtime = useRef<PhysicsRuntime | null>(null);
-  const meshes = useRef(new Map<string, Group>());
-  const forkCarriage = useRef<Group>(null);
   const wheelMeshes = useRef(new Map<string, Group>());
   const heldKeys = useDrivingInput();
   const reported = useRef(false);
@@ -98,7 +98,7 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot }: {
     const liftInput = liftInputFromKeys(combined);
 
     for (const cargo of warehouseLayout.cargo) {
-      const mesh = meshes.current.get(cargo.id);
+      const mesh = cargoRoots.current.get(cargo.id);
       if (mesh) syncTransform(mesh, active.cargoBody(cargo.id));
     }
 
@@ -109,11 +109,11 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot }: {
     if (vehicle && vehicleRoot.current) {
       const mesh = vehicleRoot.current;
       syncTransform(mesh, vehicle.body);
-      if (forkCarriage.current) {
-        syncTransform(forkCarriage.current, vehicle.carriage);
-        canvas.dataset.forkHeight = (forkCarriage.current.position.y - mesh.position.y).toFixed(5);
+      if (carriageRoot.current) {
+        syncTransform(carriageRoot.current, vehicle.carriage);
+        canvas.dataset.forkHeight = (carriageRoot.current.position.y - mesh.position.y).toFixed(5);
         if (reportedBuild.current !== build) {
-          const signature = mountedBuildSignature(mesh, forkCarriage.current);
+          const signature = mountedBuildSignature(mesh, carriageRoot.current);
           if (signature !== null) {
             canvas.dataset.visualBuild = signature;
             reportedBuild.current = build;
@@ -144,19 +144,19 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot }: {
 
     canvas.dataset.physicsReady = String(active.steps > 0);
     canvas.dataset.physicsSteps = String(active.steps);
-    const pallet = meshes.current.get('pallet-orange');
+    const pallet = cargoRoots.current.get('pallet-orange');
     if (pallet) {
       canvas.dataset.palletX = pallet.position.x.toFixed(5);
       canvas.dataset.palletY = pallet.position.y.toFixed(5);
       canvas.dataset.palletZ = pallet.position.z.toFixed(5);
     }
-    const basePallet = meshes.current.get('pallet-teal');
+    const basePallet = cargoRoots.current.get('pallet-teal');
     if (basePallet) {
       canvas.dataset.basePalletX = basePallet.position.x.toFixed(5);
       canvas.dataset.basePalletY = basePallet.position.y.toFixed(5);
       canvas.dataset.basePalletZ = basePallet.position.z.toFixed(5);
     }
-    const blue = meshes.current.get('crate-blue');
+    const blue = cargoRoots.current.get('crate-blue');
     if (blue) canvas.dataset.cargoBlueY = blue.position.y.toFixed(5);
 
     if (hadStep && active.steps > 0 && !reported.current && gl.info.render.calls > 0) {
@@ -174,8 +174,8 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot }: {
           key={cargo.id}
           position={cargo.position}
           ref={(group) => {
-            if (group) meshes.current.set(cargo.id, group);
-            else meshes.current.delete(cargo.id);
+            if (group) cargoRoots.current.set(cargo.id, group);
+            else cargoRoots.current.delete(cargo.id);
           }}
         >
           {cargoParts(cargo).map((part) => (
@@ -189,7 +189,7 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot }: {
       <group ref={vehicleRoot} position={forkliftConfig.spawn}>
         <ForkliftModel wheels={wheelMeshes.current} build={build} />
       </group>
-      <group ref={forkCarriage} position={forkliftConfig.spawn}>
+      <group ref={carriageRoot} position={forkliftConfig.spawn}>
         <ForkCarriageModel build={build} />
       </group>
     </>

@@ -2,7 +2,7 @@
 
 **Decision (2026-12-06):** the owner approved the camera, lighting and environmental feature list, except ENV-06/G06 forklift asset refinement because that work was performed separately in Codex. The repository at approval (11067b0e026d6b7cdc22dd1e7a27263491825f55) has the refined procedural mesh geometry and shared renderer. Preserve those assets. This plan expands D07/D08 and their D09 acceptance; it does not add levels, objectives, collision geometry changes, native apps or extra game modes.
 
-**Status:** G01 implemented, targeted unit/browser tests authored; execution and visual acceptance pending. G02–G05/G07–G08 planned. G06 excluded from this work, not a claim that the external asset changes passed regression.
+**Status:** G01–G02 implemented, targeted unit/browser tests authored; execution and visual acceptance pending. G03–G05/G07–G08 planned. G06 excluded from this work, not a claim that the external asset changes passed regression.
 
 ## Feature register (25 active features)
 
@@ -41,7 +41,7 @@ ENV-06 forklift asset refinement is explicitly excluded. Keep existing stable ca
 | Batch | Scope | Status and acceptance |
 | --- | --- | --- |
 | G01 — Camera architecture | CAM-01–04, base CAM-06/07/08 | Implemented: one canvas and world, perspective follow, driver cutaway, desktop/mobile cycling, reset and resize behavior. Tests G01-T01–05 added, pending execution. |
-| G02 — Camera refinement | CAM-05–07 | Planned: obstruction handling near walls/shelves and moving cargo, smooth recovery, readable driver view for each cabin and lift extreme; inspect all views and device orientations. |
+| G02 — Camera refinement | CAM-05–07 | Implemented: conservative camera-only obstacle bounds from static layout and live cargo, immediate retraction, eased recovery, lift-aware driver rig and projection tests. Actual visual/device review and browser execution pending. |
 | G03 — Warehouse art | ENV-01–05 | Planned: view-aware architecture, detailed floor/shelves/cargo/decorations, no physical changes. Compare all existing collider/support geometry before/after; screenshot and contact regression. |
 | G04 — Lighting foundation | LGT-01,02,04,05,07 | Planned: quality-aware main lighting/shadows, warehouse fixtures/daylight and emissive readability. Verify shadows follow actual transforms. |
 | G05 — Advanced lighting | LGT-03,06,08,09,10 | Planned: headlights, contact shading/AO, reflections, exposure and feasible baked static illumination. Preserve performance budget and resource cleanup. |
@@ -49,13 +49,24 @@ ENV-06 forklift asset refinement is explicitly excluded. Keep existing stable ca
 | G07 — Graphics scalability | ENV-07–08 | Planned: Low/Medium/High, adaptive device defaults and profiling; preserve all views and controls. |
 | G08 — Validation | All active features | Planned: complete regression, visual review, real desktop/mobile measurements, C06/M04 evidence, Codex exploratory and D09 release gates. |
 
-## G01 behavior
+## G01 baseline behavior (G02 refines chase and driver offsets below)
 
 - Default overview remains unchanged; Q/E and existing mobile arrow buttons retain the original two-quarter-turn buffer. While a perspective mode is selected, overview rotation controls are inactive; the overview angle is retained. V and one visible view button cycle modes.
 - Shared active perspective camera follows the actual post-physics vehicle group. Chase eye starts at local [-3.65, 2.45, 0], looking toward [0.95, 0.75, 0]; driver eye is [-0.12, 1.26, 0], looking toward [3, 0.57, 0]. Units metres, +X forward. Chase uses damped position; first person has no positional lag.
 - First-person cutaway hides only the cabin mount group and common mast render group, because the current opaque shells and mast blockout obstruct the sightline. It restores them when leaving first person. It is a functional driver-perspective approximation, not a fully modeled cockpit interior. All physical shapes, fork rendering, wheel motion and cargo remain unchanged. No forklift asset files edited.
 - View changes do not remount Canvas, change the build, or restart physics. Reset snaps the current rig and clears overview rotation; selected camera mode remains until the next level entry. Returning from the workshop starts in overview.
 - Perspective FOV widens modestly for portrait. Only overview advertises full-warehouse framing. Chase collision avoidance, view-aware tall architecture, detailed cockpit treatment and lighting are not complete in G01.
+
+## G02 behavior
+
+- Third-person camera uses a safe elevated vehicle-relative anchor and a camera-only segment test against expanded static warehouse boxes and conservative world-space AABBs of each live compound cargo part. Bounds update after the real physics step. The two-dimensional room boundary comes from the actual inner wall faces, even when walls are low. No new colliders or physics objects.
+- Base clearance is 0.18 m, with an additional 0.015 m edge gap and an aspect-aware near-plane margin on very wide viewports. If cargo occupies the chase anchor, the camera raises it above the obstructing boxes. The solver constrains the desired eye, retracts immediately when necessary, and rechecks the smoothed position against current obstacles. Recovery uses the existing bounded exponential damping; reduced-motion mode snaps to the safe eye.
+- The driver eye moves to local [0.12, 1.32, 0] within the front/top of the cab, improving the lowered fork-tip sightline above the opaque body. Aim follows the actual lift height (look-at local [3, 0.57 + 0.30 * height, 0]). The cabin/common-mast cutaway stays reversible; existing geometry and IDs are untouched. A projection check uses both actual moving carriage tip positions. Cargo can still naturally occlude them.
+- No changes to the original isometric fit/turn buffer, controls, physical runtime, vehicle mounts, catalog, mesh renderer or saved-build contract. G03 must register any new camera-relevant architecture and retain view-aware roof/wall cutaways; G02 does not yet solve clipping against future tall decorative geometry. Conservative cargo AABBs may retract sooner than an exact oriented shape query. Chase line-of-sight to the target is not guaranteed through a carried load, nor is the driver camera a full cockpit interior.
+- G02-T01: unit segment intersection, actual static wall limits and transformed live cargo bounds against Three.
+- G02-T02: unit all room sides, immediate retract, smooth recovery, occupied anchor and repeated rapid-turn/moving-obstacle constraints.
+- G02-T03: unit driver-eye envelope and body clearance; Three projection at six aspect ratios and the full lift range; all three preset cabins raised/lowered in browser; touch orientation regression.
+- G02-T04: browser reverse toward a physical wall, constrained chase position, return to open space and recover, preserve physics epoch and reset behavior.
 
 ## Acceptance and evidence
 
@@ -68,3 +79,5 @@ G01-T05: mobile browser mode buttons, overview controls, orientation resize, ret
 Retain all original D01–D06/C01–C06/M01–M05 tests. Do not relax physics thresholds or alter accepted asset IDs to pass. Use `make dev` / `make dev-lan` for hands-on checks, `make test` and fl-validator as appropriate for full regression. Record exact commit, browser/device, representative screenshots, actual frame intervals, draw calls, triangles and resource stability. Final D09 acceptance remains pending until evidence is recorded. Do not dispatch Actions without explicit authorization.
 
 A dependency-free execution probe of the actual camera math and cutaway logic (TypeScript annotations removed for execution) passed 1,076 assertions, including 128 vehicle headings for both perspective rigs, camera cycling, portrait FOV, damping, reversible cabin visibility and byte-identical verification of 29 existing vehicle, physics, camera-math and workshop source files. This is not a full TypeScript, Three.js rendering, browser or physics pass. Those checks remain pending.
+
+G02 dependency-free execution probe: 62,163 assertions passed using the actual camera math, live layout and mount definitions (TypeScript-only annotations removed for execution). The sweep covered 2,400 camera obstruction scenarios with changing headings and randomized static/moving-box arrangements (1,196 desired booms constrained, 164 occupied anchors raised); 128 rotated cargo-part bounds independently checked against transformed corners; immediate retraction and gradual recovery; 15,744 analytic fork-tip projections across 32 headings, 41 lift heights, six aspect ratios and both tines; lowered-tip sightlines clear of the main body; and 42 unchanged protected vehicle, physics, camera-math, input and workshop source files relative to the owner's merge e19d87821f269d13e826ae01d0869a5ce7f52255. This is not a TypeScript compiler, Three renderer, Rapier, Playwright or physical-device pass. G02 automated browser execution and human visual review remain pending. No Actions dispatch.

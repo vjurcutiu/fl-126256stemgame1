@@ -323,12 +323,14 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   await changeView.tap();
   await expect(canvas).toHaveAttribute('data-camera-mode', 'first-person');
   await expect(canvas).toHaveAttribute('data-camera-hidden-parts', '2');
+  await expect(canvas).toHaveAttribute('data-driver-fork-tips-framed', 'true');
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(canvas).toHaveAttribute('data-camera-mode', 'first-person');
   await expect.poll(() => canvas.evaluate((element) => {
     const [width, height] = (element.getAttribute('data-camera-viewport') ?? '').split('x').map(Number);
     return Math.abs(width - element.clientWidth) <= 1 && Math.abs(height - element.clientHeight) <= 1;
   })).toBe(true);
+  await expect(canvas).toHaveAttribute('data-driver-fork-tips-framed', 'true');
   await testInfo.attach('G01-phone-driver', { body: await page.screenshot(), contentType: 'image/png' });
   await expect(page.getByTestId('movement-thumbstick')).toBeVisible();
   await changeView.tap();

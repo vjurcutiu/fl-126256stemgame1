@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Group } from 'three';
+import { Group, PerspectiveCamera, Vector3 } from 'three';
+import { bodyMount, cabinMount, forkMounts } from '../../src/vehicle/assets/mounts';
+import { forkliftConfig } from '../../src/vehicle/config';
+import { cameraBox, segmentEntry } from '../../src/scene/cameraObstacles';
 import { CAMERA_MODES, nextCameraMode, vehiclePoint, perspectiveRig, perspectiveFov, chaseAlpha } from '../../src/scene/cameraViews';
 import { applyDriverCutaway } from '../../src/scene/driverCutaway';
 import type { Vec3 } from '../../src/scene/config';
@@ -26,9 +29,9 @@ describe('G01-T01 camera mode and vehicle-local rig math', () => {
         (point[0] - origin[0]) * Math.cos(yaw) - (point[2] - origin[2]) * Math.sin(yaw);
       expect(forwardDot(chase.eye)).toBeCloseTo(-3.65, 9);
       expect(forwardDot(chase.target)).toBeCloseTo(0.95, 9);
-      expect(forwardDot(driver.eye)).toBeCloseTo(-0.12, 9);
+      expect(forwardDot(driver.eye)).toBeCloseTo(0.12, 9);
       expect(forwardDot(driver.target)).toBeCloseTo(3, 9);
-      expect(driver.eye[1]).toBeCloseTo(1.26);
+      expect(driver.eye[1]).toBeCloseTo(1.32);
       expect(driver.target[1]).toBeLessThan(driver.eye[1]);
       expect(chase.eye[1]).toBeGreaterThan(driver.eye[1]);
     }
@@ -73,5 +76,51 @@ describe('G01-T02 first-person visibility is a reversible cutaway, not an asset 
     expect(cabin.userData.assetId).toBe(id);
     expect(applyDriverCutaway(root, false)).toBe(0);
     expect(root.children.every((part) => part.visible)).toBe(true);
+  });
+});
+
+describe('G02-T03 driver sightline and lift-aware projection', () => {
+  it('keeps the eye within the existing cab and the lowered tip sightline above the body', () => {
+    const rig = perspectiveRig([0, 0, 0], 0, 'first-person');
+    const body = cameraBox('body', bodyMount.position, bodyMount.size);
+    for (let i = 0; i < 3; i++) {
+      expect(Math.abs(rig.eye[i] - cabinMount.position[i])).toBeLessThan(cabinMount.size[i] / 2);
+    }
+    for (const mount of forkMounts) {
+      const tip: Vec3 = [mount.position[0] + mount.size[0] / 2,
+        mount.position[1] + mount.size[1] / 2, mount.position[2]];
+      expect(segmentEntry(rig.eye, tip, body, 0)).toBeNull();
+    }
+  });
+
+  it.each([0.3, 0.5, 0.8, 1, 1.8, 3])('frames both true fork tips across the lift range at aspect %f', (aspect) => {
+    const camera = new PerspectiveCamera(perspectiveFov('first-person', aspect), aspect, 0.04, 100);
+    const origin: Vec3 = [2, 0, -1];
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      for (let i = 0; i <= 20; i++) {
+        const lift = forkliftConfig.liftMax * i / 20;
+        const rig = perspectiveRig(origin, yaw, 'first-person', lift);
+        camera.position.set(...rig.eye);
+        camera.lookAt(...rig.target);
+        camera.updateMatrixWorld();
+        for (const mount of forkMounts) {
+          const tip = vehiclePoint(origin, yaw, [mount.position[0] + mount.size[0] / 2,
+            mount.position[1] + mount.size[1] / 2 + lift, mount.position[2]]);
+          const projected = new Vector3(...tip).project(camera);
+          expect(Math.abs(projected.x)).toBeLessThan(0.99);
+          expect(Math.abs(projected.y)).toBeLessThan(0.99);
+          expect(Math.abs(projected.z)).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it('bounds lift-aware aim without moving the driver eye', () => {
+    const base = perspectiveRig([0, 0, 0], 0, 'first-person');
+    const raised = perspectiveRig([0, 0, 0], 0, 'first-person', 1.25);
+    expect(raised.eye).toEqual(base.eye);
+    expect(raised.target[1] - base.target[1]).toBeCloseTo(0.375);
+    expect(perspectiveRig([0, 0, 0], 0, 'first-person', 100)).toEqual(raised);
+    expect(perspectiveRig([0, 0, 0], 0, 'first-person', NaN)).toEqual(base);
   });
 });

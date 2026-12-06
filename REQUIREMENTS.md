@@ -1,6 +1,6 @@
 # STEM forklift demo — requirements and implementation batches
 
-Status: D01–D06 gameplay and C01–C05 workshop implementation accepted by the owner after hands-on play on 2026-12-06. The last confirmed central green run passed build, 40/40 unit, 32/32 simulation and 10/10 browser tests, before the final pressure-relief and camera-input refinements. Fresh regression of the latest revision remains outstanding; owner approval to proceed is not formal release acceptance. The owner has extended the demo to phone and tablet browser play. M01–M03 touch input, responsive layout and integration are implemented; [mobile requirements and device acceptance](docs/mobile-requirements.md) remain open for M04 actual-device validation. C06 and D07–D09 remain open.
+Status: D01–D06 gameplay and C01–C05 workshop implementation accepted by the owner after hands-on play on 2026-12-06. The last confirmed central green run passed build, 40/40 unit, 32/32 simulation and 10/10 browser tests, before the final pressure-relief and camera-input refinements. Fresh regression of the latest revision remains outstanding; owner approval to proceed is not formal release acceptance. The owner has extended the demo to phone and tablet browser play. M01–M03 touch input, responsive layout and integration, plus M05 analog thumbstick, are implemented; [mobile requirements and device acceptance](docs/mobile-requirements.md) remain open for M04 actual-device validation. C06 and D07–D09 remain open.
 Scope: pre-contract, single-level responsive desktop, tablet and phone browser demonstration with a visual asset customization workshop, not the finished client product.
 Source: [KUBOT educational mini-games brief](https://www.upwork.com/jobs/~022129308350915270462).
 Process: [fl-prod project instructions](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
@@ -29,7 +29,7 @@ The original client brief also discusses short educational mini-games, possible 
 | F12 | Keyboard controls | Drive, steer, operate forks, rotate the camera and reset the level. |
 | F13 | Level reset | Restore the scene, vehicle, cargo and camera to their initial state while preserving the selected appearance. |
 | F14 | Customization workshop | Five swappable visual asset groups, shared live 3D preview, local build persistence and gameplay handoff; see C-F01–C-F10 in the [module requirements](docs/customization-requirements.md). |
-| F15 | Touch gameplay | Hold-based and diagonal driving, brake, raise/lower forks, precision toggle, camera and level reset. Supports concurrent touch and keyboard ownership. |
+| F15 | Touch gameplay | Progressive analog thumbstick for proportional vehicle-relative throttle and steering, brake, raise/lower forks, precision toggle, camera and level reset. Supports concurrent touch and keyboard ownership. |
 | F16 | Responsive device layouts | Phone/tablet portrait and landscape workshop/gameplay, reserved control areas, safe-area handling and adaptive scene framing. |
 
 ## Technical direction
@@ -45,7 +45,7 @@ The original client brief also discusses short educational mini-games, possible 
 
 ## Implementation batches
 
-D01–D06 and C01–C05 were accepted hands-on for continued development. The owner requested mobile/tablet support next (M01–M04), then the outstanding C06 module acceptance and final D07–D09. Run the original and new regression suites before release; test IDs below are acceptance checks, not claims of passing results.
+D01–D06 and C01–C05 were accepted hands-on for continued development. The owner requested mobile/tablet support next (M01–M05), then the outstanding C06 module acceptance and final D07–D09. Run the original and new regression suites before release; test IDs below are acceptance checks, not claims of passing results.
 
 ### D01 — Project initialization and rendering foundation
 
@@ -156,11 +156,11 @@ Acceptance checks:
 
 ### Customization module — C01–C06
 
-The owner-approved next development module is documented in [customization requirements and batches](docs/customization-requirements.md). C01–C05 workshop, shared visual assembly, complete asset pack, persistence, gameplay integration and workshop polish are implemented; see [C05 status](docs/C05-status.md). It adds 15 original or properly licensed visual assets across five slots (243 possible builds), a workshop preview, persistence and gameplay handoff. This explicitly supersedes the earlier exclusion of player-facing customization. C01–C06 and M01–M04 precede final D07–D09 art, lighting and deployment.
+The owner-approved next development module is documented in [customization requirements and batches](docs/customization-requirements.md). C01–C05 workshop, shared visual assembly, complete asset pack, persistence, gameplay integration and workshop polish are implemented; see [C05 status](docs/C05-status.md). It adds 15 original or properly licensed visual assets across five slots (243 possible builds), a workshop preview, persistence and gameplay handoff. This explicitly supersedes the earlier exclusion of player-facing customization. C01–C06 and M01–M05 precede final D07–D09 art, lighting and deployment.
 
-### Mobile and tablet module — M01–M04
+### Mobile and tablet module — M01–M05
 
-[Requirements, implementation status and device acceptance](docs/mobile-requirements.md). M01–M03 add responsive touch controls, adaptive phone/tablet workshop layouts and browser integration tests. M04 actual-device acceptance and full regression remain pending. No new game modes, levels or physics changes.
+[Requirements, implementation status and device acceptance](docs/mobile-requirements.md). M01–M03 add responsive touch controls, adaptive phone/tablet workshop layouts and browser integration tests. M05 replaces the directional pad with a proportional analog thumbstick; existing physical parameters and keyboard commands are preserved. M04 actual-device acceptance and full regression remain pending. No new game modes or levels.
 
 ### D07 — High-quality forklift and warehouse assets
 
@@ -196,7 +196,7 @@ Acceptance checks:
 
 ### D09 — Deployment and acceptance testing
 
-**Testing complexity: Moderate for deployment; cumulative high-risk gameplay validation.** Depends on D01–D08, C01–C06 and M01–M04. Features: F01–F16.
+**Testing complexity: Moderate for deployment; cumulative high-risk gameplay validation.** Depends on D01–D08, C01–C06 and M01–M05. Features: F01–F16.
 
 - [ ] Prepare documented, portable static frontend production deployment; Docker/Caddy configuration if needed for the established hosting workflow.
 - [ ] Keep client-portable production configuration independent from the optional portfolio deployment overlay.

@@ -200,7 +200,7 @@ Acceptance:
 
 ## 8. Delivery sequence and test evidence
 
-D01–D06 (owner-accepted gameplay) -> C01–C05 (owner-accepted workshop) -> M01–M04 phone/tablet support -> C06 customization regression and acceptance -> D07 environment and asset finishing -> D08 lighting/rendering polish -> D09 deployment and formal acceptance.
+D01–D06 (owner-accepted gameplay) -> C01–C05 (owner-accepted workshop) -> M01–M05 phone/tablet support -> C06 customization regression and acceptance -> D07 environment and asset finishing -> D08 lighting/rendering polish -> D09 deployment and formal acceptance.
 
 The previous central green run [47633939746](https://github.com/vjurcutiu/fl-validator/actions/runs/47633939746) passed 82 tests and build before pressure-relief and camera-buffer follow-ups. The owner has accepted the resulting gameplay experience, but exact current-commit automated evidence is outstanding. Do not mark the new module implemented or accepted merely because this plan exists.
 

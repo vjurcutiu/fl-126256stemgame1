@@ -101,3 +101,28 @@ describe('D04-T01 fixed-step drive motor', () => {
     expect(command.vz).toBeLessThan(2);
   });
 });
+
+describe('M05-T02 proportional motor commands', () => {
+  it.each([0.1, 0.25, 0.5, 0.75, 1])('settles at %f of the existing speed limits', (amount) => {
+    expect(run(initial, { ...forward, throttle: amount }, 240).vx).toBeCloseTo(amount * forkliftConfig.maxForwardSpeed, 6);
+    expect(run(initial, { ...reverse, throttle: -amount }, 240).vx).toBeCloseTo(-amount * forkliftConfig.maxReverseSpeed, 6);
+    expect(run(initial, { ...forward, throttle: amount, precision: true }, 240).vx).toBeCloseTo(amount * forkliftConfig.precisionSpeed, 6);
+  });
+  it('scales steering without changing acceleration or reversing behavior', () => {
+    const moving = { ...initial, vx: 2 };
+    const half = computeDriveCommand(moving, { ...forward, steer: 0.5 }, 1);
+    const full = computeDriveCommand(moving, { ...forward, steer: 1 }, 1);
+    expect(half.angularY).toBeCloseTo(full.angularY / 2, 8);
+    expect(half.vx).toBe(full.vx);
+    expect(computeDriveCommand({ ...initial, vx: -1 }, { ...reverse, steer: 0.4 }, 1).angularY).toBeLessThan(0);
+    expect(run(run(initial, forward, 240), { ...forward, throttle: 0.2 }, 240).vx).toBeCloseTo(0.2 * forkliftConfig.maxForwardSpeed, 6);
+    expect(run(run(initial, forward, 240), { ...reverse, throttle: -0.3 }, 240).vx).toBeCloseTo(-0.3 * forkliftConfig.maxReverseSpeed, 6);
+    expect(run(run(initial, forward, 240), { ...forward, throttle: 0.5, brake: true }, 60).vx).toBeCloseTo(0);
+  });
+  it('clamps excess axes and treats nonfinite input as neutral', () => {
+    expect(computeDriveCommand(initial, { ...forward, throttle: 10, steer: 10 }, dt))
+      .toEqual(computeDriveCommand(initial, { ...forward, steer: 1 }, dt));
+    expect(computeDriveCommand(initial, { ...forward, throttle: NaN, steer: Infinity }, dt))
+      .toEqual(computeDriveCommand(initial, neutralDrive(), dt));
+  });
+});

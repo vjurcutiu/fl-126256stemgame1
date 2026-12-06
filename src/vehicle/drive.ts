@@ -2,8 +2,9 @@ import { forkliftConfig as settings } from './config';
 
 export type Axis = -1 | 0 | 1;
 export interface DriveInput {
-  throttle: Axis;
-  steer: Axis;
+  // Normalized signed commands in [-1, 1]. Keyboard still produces discrete axes.
+  throttle: number;
+  steer: number;
   brake: boolean;
   precision?: boolean;
 }
@@ -52,6 +53,10 @@ export function yawFromQuaternion(q: { x: number; y: number; z: number; w: numbe
   return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));
 }
 
+export function clampDriveAxis(value: number): number {
+  return Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+}
+
 function approach(current: number, target: number, maxDelta: number): number {
   return current + Math.sign(target - current) * Math.min(Math.abs(target - current), maxDelta);
 }
@@ -72,9 +77,11 @@ export function computeDriveCommand(state: DriveState, input: DriveInput, dt: nu
   const lateral = vx * Math.sin(yaw) + vz * Math.cos(yaw);
   const forwardLimit = input.precision ? settings.precisionSpeed : settings.maxForwardSpeed;
   const reverseLimit = input.precision ? settings.precisionSpeed : settings.maxReverseSpeed;
+  const throttle = clampDriveAxis(input.throttle);
+  const steer = clampDriveAxis(input.steer);
   const desired = input.brake ? 0 :
-    input.throttle > 0 ? forwardLimit :
-    input.throttle < 0 ? -reverseLimit : 0;
+    throttle > 0 ? throttle * forwardLimit :
+    throttle < 0 ? throttle * reverseLimit : 0;
 
   let speed: number;
   if (desired !== 0 && forward * desired < 0) {
@@ -90,7 +97,7 @@ export function computeDriveCommand(state: DriveState, input: DriveInput, dt: nu
     }
   } else {
     const rate = input.brake ? settings.brakeDeceleration :
-      input.throttle === 0 || Math.abs(forward) > Math.abs(desired) ? settings.coastDeceleration :
+      throttle === 0 || Math.abs(forward) > Math.abs(desired) ? settings.coastDeceleration :
       settings.acceleration;
     speed = approach(forward, desired, rate * dt);
   }
@@ -100,7 +107,7 @@ export function computeDriveCommand(state: DriveState, input: DriveInput, dt: nu
   // reverses the yaw response, and stationary vehicles don't pivot in place.
   const steerScale = Math.min(1, Math.abs(speed) / settings.fullSteeringSpeed);
   const desiredYawRate = input.brake ? 0 :
-    input.steer * settings.maxSteerRate * steerScale * Math.sign(speed);
+    steer * settings.maxSteerRate * steerScale * Math.sign(speed);
   const turn = approach(angularY, desiredYawRate, settings.steeringAcceleration * dt);
 
   return {

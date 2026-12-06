@@ -6,7 +6,6 @@ import { cargoParts, warehouseLayout } from '../scene/layout';
 import { forkliftConfig } from '../vehicle/config';
 import { ForkliftModel, ForkCarriageModel } from '../vehicle/ForkliftModel';
 import { liftInputFromKeys } from '../vehicle/lift';
-import { driveInputFromKeys } from '../vehicle/drive';
 import { useDrivingInput } from '../vehicle/useDrivingInput';
 import { PhysicsRuntime } from './runtime';
 import type { SceneResetSignal } from '../scene/resetSignal';
@@ -81,7 +80,7 @@ export function CargoPhysics({ onReady, reset, build, touch }: { onReady: () => 
         applyReset();
       } else {
         const combined = touch.combined(heldKeys.current);
-        active.setDriveInput(driveInputFromKeys(combined));
+        active.setDriveInput(touch.drive(heldKeys.current));
         active.setLiftInput(liftInputFromKeys(combined));
         active.advanceFrame(delta);
         const after = active.recoveryReason();
@@ -92,7 +91,7 @@ export function CargoPhysics({ onReady, reset, build, touch }: { onReady: () => 
       }
     }
     const combined = touch.combined(heldKeys.current);
-    const input = driveInputFromKeys(combined);
+    const input = touch.drive(heldKeys.current);
     const liftInput = liftInputFromKeys(combined);
 
     for (const cargo of warehouseLayout.cargo) {

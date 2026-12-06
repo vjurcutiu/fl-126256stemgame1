@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { Thumbstick } from './Thumbstick';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { HoldCode, TouchInput } from './TouchInput';
 import type { CameraTurnSignal } from '../scene/cameraTurnSignal';
@@ -82,17 +83,8 @@ export function TouchDrivingControls({ input, ready }: { input: TouchInput; read
     <>
       <section className="touch-drive" aria-label="Driving controls">
         <div className="touch-section-label">DRIVE</div>
-        <div className="touch-dpad">
-          <HoldButton {...props} className="touch-forward-left" code={['KeyW', 'KeyA']} label="Forward and steer left (hold)" glyph="↖" />
-          <HoldButton {...props} className="touch-forward-right" code={['KeyW', 'KeyD']} label="Forward and steer right (hold)" glyph="↗" />
-          <HoldButton {...props} className="touch-forward" code="KeyW" label="Drive forward (hold)" glyph="↑" />
-          <HoldButton {...props} className="touch-left" code="KeyA" label="Steer left (hold)" glyph="←" />
-          <HoldButton {...props} className="touch-brake" code="Space" label="Brake (hold)" glyph="■" />
-          <HoldButton {...props} className="touch-right" code="KeyD" label="Steer right (hold)" glyph="→" />
-          <HoldButton {...props} className="touch-reverse-left" code={['KeyS', 'KeyA']} label="Reverse and steer left (hold)" glyph="↙" />
-          <HoldButton {...props} className="touch-reverse" code="KeyS" label="Reverse (hold)" glyph="↓" />
-          <HoldButton {...props} className="touch-reverse-right" code={['KeyS', 'KeyD']} label="Reverse and steer right (hold)" glyph="↘" />
-        </div>
+        <Thumbstick input={input} ready={ready} />
+        <HoldButton {...props} className="touch-brake" code="Space" label="Brake (hold)" glyph="■" caption="Brake" />
       </section>
       <section className="touch-lift" aria-label="Fork controls">
         <div className="touch-section-label">FORKS</div>

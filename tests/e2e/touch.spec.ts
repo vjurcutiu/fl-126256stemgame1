@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { CDPSession, Locator, Page } from '@playwright/test';
+import { STICK_TRAVEL_FRACTION } from '../../src/touch/joystickMath';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 
@@ -35,6 +36,24 @@ async function startTouch(cdp: CDPSession, ...controls: Locator[]) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
 }
 
+async function moveStick(cdp: CDPSession, stick: Locator, x: number, y: number, ...others: Locator[]) {
+  const box = await stick.boundingBox();
+  if (!box) throw new Error('Thumbstick has no layout');
+  const radius = Math.min(box.width, box.height) * STICK_TRAVEL_FRACTION;
+  const points = [{ x: box.x + box.width / 2 + x * radius, y: box.y + box.height / 2 + y * radius, id: 1 }];
+  for (let i = 0; i < others.length; i++) {
+    const other = await others[i].boundingBox();
+    if (!other) throw new Error('Control has no layout');
+    points.push({ x: other.x + other.width / 2, y: other.y + other.height / 2, id: i + 2 });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points });
+}
+
+async function startStick(cdp: CDPSession, stick: Locator, x: number, y: number, ...others: Locator[]) {
+  await startTouch(cdp, stick, ...others);
+  await moveStick(cdp, stick, x, y, ...others);
+}
+
 async function endTouch(cdp: CDPSession, cancel = false) {
   await cdp.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
 }
@@ -50,8 +69,13 @@ async function assertLayout(page: Page, canvas: Locator) {
   expect(stage!.width).toBeGreaterThan(100);
   expect(stage!.height).toBeGreaterThan(100);
   const buttons = page.getByTestId('warehouse').getByRole('button');
-  expect(await buttons.count()).toBe(15);
-  for (const button of await buttons.all()) {
+  expect(await buttons.count()).toBe(7);
+  const stick = page.getByTestId('movement-thumbstick');
+  const stickBounds = await stick.boundingBox();
+  expect(stickBounds).not.toBeNull();
+  expect(stickBounds!.width).toBeGreaterThanOrEqual(92);
+  expect(stickBounds!.height).toBeGreaterThanOrEqual(92);
+  for (const button of [...await buttons.all(), stick]) {
     const box = await button.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(43);
@@ -108,16 +132,15 @@ test('M01-T03 real multi-touch holds, camera, precision and cancellation', async
   await page.goto('/#/play');
   const canvas = await gameReady(page);
   const cdp = await page.context().newCDPSession(page);
-  const forwardLeft = page.getByRole('button', { name: 'Forward and steer left (hold)', exact: true });
-  const forward = page.getByRole('button', { name: 'Drive forward (hold)', exact: true });
+  const stick = page.getByTestId('movement-thumbstick');
   const raise = page.getByRole('button', { name: 'Raise forks (hold)', exact: true });
   const precision = page.getByRole('button', { name: 'Precision mode', exact: true });
   try {
     await precision.tap();
     await expect(canvas).toHaveAttribute('data-drive-precision', 'true');
-    await startTouch(cdp, forwardLeft, raise);
-    await expect(canvas).toHaveAttribute('data-drive-throttle', '1');
-    await expect(canvas).toHaveAttribute('data-drive-steer', '1');
+    await startStick(cdp, stick, -0.85, -0.85, raise);
+    await expect.poll(() => value(canvas, 'drive-throttle')).toBeGreaterThan(0.6);
+    await expect.poll(() => value(canvas, 'drive-steer')).toBeGreaterThan(0.6);
     await expect(canvas).toHaveAttribute('data-lift-input', '1');
     await expect.poll(() => value(canvas, 'lift-target')).toBeGreaterThan(0.05);
     await expect.poll(() => value(canvas, 'forklift-wheel-angle')).not.toBe(0);
@@ -131,21 +154,21 @@ test('M01-T03 real multi-touch holds, camera, precision and cancellation', async
     await page.getByRole('button', { name: 'Rotate camera left' }).tap();
     await expect(canvas).toHaveAttribute('data-camera-angle', '0');
 
-    await startTouch(cdp, forward, raise);
-    await expect(canvas).toHaveAttribute('data-drive-throttle', '1');
+    await startStick(cdp, stick, 0, -1.15, raise);
+    await expect.poll(() => value(canvas, 'drive-throttle')).toBeGreaterThan(0.98);
     await endTouch(cdp, true);
     await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
     await expect(canvas).toHaveAttribute('data-lift-input', '0');
 
-    await startTouch(cdp, forward);
-    await expect(canvas).toHaveAttribute('data-drive-throttle', '1');
+    await startStick(cdp, stick, 0, -1.15);
+    await expect.poll(() => value(canvas, 'drive-throttle')).toBeGreaterThan(0.98);
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
     await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
     await expect(precision).toHaveAttribute('aria-pressed', 'false');
     await endTouch(cdp);
 
-    await startTouch(cdp, forward);
-    await expect(canvas).toHaveAttribute('data-drive-throttle', '1');
+    await startStick(cdp, stick, 0, -1.15);
+    await expect.poll(() => value(canvas, 'drive-throttle')).toBeGreaterThan(0.98);
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
     await endTouch(cdp, true);
@@ -159,24 +182,24 @@ test('M01-T03 real multi-touch holds, camera, precision and cancellation', async
     // Releasing the touch owner cannot release the independent keyboard owner.
     await page.keyboard.down('w');
     await expect(canvas).toHaveAttribute('data-drive-throttle', '1');
-    await startTouch(cdp, forward);
-    await expect(forward).toHaveAttribute('aria-pressed', 'true');
+    await startStick(cdp, stick, 0, -1.15);
+    await expect(stick).toHaveAttribute('data-stick-held', 'true');
     await endTouch(cdp);
-    await expect(forward).toHaveAttribute('aria-pressed', 'false');
+    await expect(stick).toHaveAttribute('data-stick-held', 'false');
     await expect(canvas).toHaveAttribute('data-drive-throttle', '1');
     await page.keyboard.up('w');
     await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
 
     // Reset must clear a held touch even before that finger is lifted.
-    await startTouch(cdp, forward, raise);
+    await startStick(cdp, stick, 0, -1.15, raise);
     await expect(canvas).toHaveAttribute('data-lift-input', '1');
     await page.getByRole('button', { name: 'Reset level' }).evaluate((element) => (element as HTMLButtonElement).click());
     await expect(canvas).toHaveAttribute('data-reset-epoch', '2');
     await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
     await expect(canvas).toHaveAttribute('data-lift-input', '0');
     await endTouch(cdp);
-    await startTouch(cdp, forward);
-    await expect(canvas).toHaveAttribute('data-drive-throttle', '1');
+    await startStick(cdp, stick, 0, -1.15);
+    await expect.poll(() => value(canvas, 'drive-throttle')).toBeGreaterThan(0.98);
     await endTouch(cdp);
     await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
   } finally { await cdp.detach(); }
@@ -189,13 +212,16 @@ test('M03-T01 touch-only physical cargo pickup, transport and release', async ({
   await page.goto('/#/play');
   const canvas = await gameReady(page);
   const cdp = await page.context().newCDPSession(page);
-  const forward = page.getByRole('button', { name: 'Drive forward (hold)', exact: true });
-  const reverse = page.getByRole('button', { name: 'Reverse (hold)', exact: true });
+  const stick = page.getByTestId('movement-thumbstick');
   const brake = page.getByRole('button', { name: 'Brake (hold)', exact: true });
   const raise = page.getByRole('button', { name: 'Raise forks (hold)', exact: true });
   const lower = page.getByRole('button', { name: 'Lower forks (hold)', exact: true });
   async function holdUntil(button: Locator, condition: () => Promise<void>) {
     await startTouch(cdp, button);
+    try { await condition(); } finally { await endTouch(cdp); }
+  }
+  async function driveUntil(direction: -1 | 1, condition: () => Promise<void>) {
+    await startStick(cdp, stick, 0, -direction * 1.15);
     try { await condition(); } finally { await endTouch(cdp); }
   }
   async function stop() {
@@ -207,7 +233,7 @@ test('M03-T01 touch-only physical cargo pickup, transport and release', async ({
   try {
     await expect.poll(async () => Math.abs(await value(canvas, 'pallet-y') - 0.43)).toBeLessThan(0.045);
     await page.getByRole('button', { name: 'Precision mode', exact: true }).tap();
-    await holdUntil(forward, async () => {
+    await driveUntil(1, async () => {
       await expect.poll(() => value(canvas, 'forklift-x'), { intervals: [20, 35, 40] }).toBeGreaterThan(-0.49);
     });
     await stop();
@@ -218,7 +244,7 @@ test('M03-T01 touch-only physical cargo pickup, transport and release', async ({
       await expect.poll(() => value(canvas, 'pallet-y'), { timeout: 20_000 }).toBeGreaterThan(0.88);
     });
     const start = await value(canvas, 'pallet-x');
-    await holdUntil(forward, async () => {
+    await driveUntil(1, async () => {
       await expect.poll(() => value(canvas, 'pallet-x')).toBeGreaterThan(start + 0.35);
     });
     await stop();
@@ -230,12 +256,52 @@ test('M03-T01 touch-only physical cargo pickup, transport and release', async ({
     await expect.poll(async () => Math.abs(await value(canvas, 'pallet-y') - 0.43)).toBeLessThan(0.05);
     const placed = await value(canvas, 'pallet-x');
     const vehicleX = await value(canvas, 'forklift-x');
-    await holdUntil(reverse, async () => {
+    await driveUntil(-1, async () => {
       await expect.poll(() => value(canvas, 'forklift-x')).toBeLessThan(vehicleX - 0.75);
     });
     await stop();
     expect(Math.abs(await value(canvas, 'pallet-x') - placed)).toBeLessThan(0.16);
     await expect(canvas).toHaveAttribute('data-reset-epoch', '0');
+  } finally { await cdp.detach(); }
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('M05-T04 progressive touch speed, live drag, dead zone and recenter', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/#/play');
+  const canvas = await gameReady(page);
+  const cdp = await page.context().newCDPSession(page);
+  const stick = page.getByTestId('movement-thumbstick');
+  try {
+    await page.getByRole('button', { name: 'Precision mode', exact: true }).tap();
+    await startStick(cdp, stick, 0, 0.05);
+    await expect(stick).toHaveAttribute('data-stick-held', 'true');
+    await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
+    // Keep the same touch captured and move from center to half reverse.
+    await moveStick(cdp, stick, 0, 0.5);
+    await expect.poll(() => value(canvas, 'drive-throttle')).toBeLessThan(-0.20);
+    const partial = await value(canvas, 'drive-throttle');
+    expect(partial).toBeGreaterThan(-0.38);
+    await expect.poll(() => value(canvas, 'forklift-speed')).toBeLessThan(-0.10);
+    expect(await value(canvas, 'forklift-speed')).toBeGreaterThan(-0.30);
+
+    await moveStick(cdp, stick, 0, 1.2);
+    await expect.poll(() => value(canvas, 'drive-throttle')).toBeLessThan(-0.98);
+    await expect.poll(() => value(canvas, 'forklift-speed')).toBeLessThan(-0.43);
+    expect(await value(canvas, 'forklift-speed')).toBeGreaterThan(-0.68);
+    await moveStick(cdp, stick, 0, 0);
+    await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
+    await expect(stick).toHaveAttribute('data-stick-held', 'true');
+    await expect.poll(async () => Math.abs(await value(canvas, 'forklift-speed'))).toBeLessThan(0.12);
+    await moveStick(cdp, stick, 0.8, -0.8);
+    await expect.poll(() => value(canvas, 'drive-throttle')).toBeGreaterThan(0.60);
+    await expect.poll(() => value(canvas, 'drive-steer')).toBeLessThan(-0.60);
+    await endTouch(cdp);
+    await expect(stick).toHaveAttribute('data-stick-held', 'false');
+    await expect(stick).toHaveAttribute('data-stick-x', '0.00000');
+    await expect(stick).toHaveAttribute('data-stick-y', '0.00000');
+    await expect(canvas).toHaveAttribute('data-drive-throttle', '0');
+    await expect(canvas).toHaveAttribute('data-drive-steer', '0');
   } finally { await cdp.detach(); }
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

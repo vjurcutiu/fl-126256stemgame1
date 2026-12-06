@@ -170,3 +170,24 @@ describe('D04 lifecycle', () => {
     }
   });
 });
+
+describe('M05-T03 fractional throttle in the actual rigid-body runtime', () => {
+  it('settles at distinguishable low and high commanded speeds and coasts on release', async () => {
+    const runtime = await create([-1, 0, 0]);
+    const vehicle = runtime.vehicle!;
+    drive(runtime, { ...forward, throttle: 0.1 }, 60);
+    const slow = vehicle.speed;
+    expect(slow).toBeGreaterThan(0.15);
+    expect(slow).toBeLessThan(0.40);
+    drive(runtime, { ...forward, throttle: 0.3 }, 60);
+    expect(vehicle.speed).toBeGreaterThan(slow + 0.30);
+    expect(vehicle.speed).toBeLessThan(1.05);
+    drive(runtime, neutralDrive(), 60);
+    expect(Math.abs(vehicle.speed)).toBeLessThan(0.12);
+    drive(runtime, { ...reverse, throttle: -0.25 }, 60);
+    expect(vehicle.speed).toBeLessThan(-0.2);
+    expect(vehicle.speed).toBeGreaterThan(-0.55);
+    expect(runtime.recoveryReason()).toBeNull();
+    checkUpright(runtime);
+  });
+});

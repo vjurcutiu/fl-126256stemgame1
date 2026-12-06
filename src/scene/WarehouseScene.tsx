@@ -8,6 +8,9 @@ import { CameraController } from './CameraController';
 import { sceneConfig } from './config';
 import { WarehouseEnvironment } from './WarehouseEnvironment';
 import { WarehouseLightRig } from './WarehouseLightRig';
+import { WarehouseReflections } from './WarehouseReflections';
+import { WarehouseHeadlights } from './WarehouseHeadlights';
+import { WarehouseContactShading } from './WarehouseContactShading';
 import type { LightingProfile } from './warehouseLighting';
 import { useWarehouseTextures } from './warehouseTextures';
 import { CargoPhysics } from '../physics/CargoPhysics';
@@ -28,6 +31,9 @@ export function WarehouseScene({ onReady, build, reset, camera, touch, mode, lig
     <>
       <color attach="background" args={[background]} />
       <WarehouseLightRig profile={lightingProfile} build={build} vehicle={vehicle} carriage={carriage} cargoRoots={cargoRoots} />
+      <WarehouseReflections profile={lightingProfile} />
+      <WarehouseHeadlights profile={lightingProfile} vehicle={vehicle} />
+      <WarehouseContactShading profile={lightingProfile} vehicle={vehicle} cargoRoots={cargoRoots} />
       <WarehouseEnvironment textures={textures} walls={walls} overhead={overhead} />
       <CargoPhysics onReady={onReady} reset={reset} build={build} touch={touch} vehicleRoot={vehicle} carriageRoot={carriage} cargoRoots={cargoRoots} textures={textures} />
       <CameraController reset={reset} turns={camera} mode={mode} vehicle={vehicle} carriage={carriage} cargoRoots={cargoRoots} walls={walls} overhead={overhead} />

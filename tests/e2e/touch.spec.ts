@@ -316,6 +316,13 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   await expect(canvas).toHaveAttribute('data-lighting-shadow-map-size', '1024x1024');
   await expect(canvas).toHaveAttribute('data-lighting-shadow-lights', '1');
   await expect(canvas).toHaveAttribute('data-lighting-fixture-lights', '2');
+  await expect(canvas).toHaveAttribute('data-advanced-lighting-version', 'g05');
+  await expect(canvas).toHaveAttribute('data-lighting-headlights', '2');
+  await expect(canvas).toHaveAttribute('data-lighting-headlight-shadows', '0');
+  await expect(canvas).toHaveAttribute('data-lighting-tone-mapping', 'aces');
+  await expect(canvas).toHaveAttribute('data-lighting-reflection-status', /^(ready|fallback)$/);
+  const reflectionId = await canvas.getAttribute('data-lighting-reflection-id');
+  const contactId = await canvas.getAttribute('data-lighting-contact-texture-id');
   const shadowMap = await canvas.getAttribute('data-lighting-shadow-map-id');
   await expect(canvas).toHaveAttribute('data-art-architecture', 'cutaway');
   await expect(canvas).toHaveAttribute('data-art-texture-count', '8');
@@ -344,6 +351,8 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   await expect(canvas).toHaveAttribute('data-driver-fork-tips-framed', 'true');
   await expect(canvas).toHaveAttribute('data-lighting-ready', 'true');
   await expect(canvas).toHaveAttribute('data-lighting-shadow-map-id', shadowMap!);
+  await expect(canvas).toHaveAttribute('data-lighting-reflection-id', reflectionId!);
+  await expect(canvas).toHaveAttribute('data-lighting-contact-texture-id', contactId!);
   await testInfo.attach('G01-phone-driver', { body: await page.screenshot(), contentType: 'image/png' });
   await expect(page.getByTestId('movement-thumbstick')).toBeVisible();
   await changeView.tap();

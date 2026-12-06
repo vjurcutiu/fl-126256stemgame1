@@ -3,6 +3,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Texture } from 'three';
 import { sceneConfig } from './config';
 import { floorLabelZ, floorMarks } from './warehouseArt';
+import { bakedFloorPixels, FLOOR_BAKE_SIZE } from './advancedLighting';
 import type { SurfaceTexture } from './warehouseArt';
 
 export type WarehouseTextures = Readonly<Record<SurfaceTexture, Texture | null>>;
@@ -77,6 +78,20 @@ function paintFloor(ctx: CanvasRenderingContext2D, size: number) {
   // Repeated narrow rack-zone lines, not additional obstacles.
   ctx.fillStyle = '#b7c9c8';
   for (let z = -4.2; z < -2.0; z += 0.23) rect(-5.1, z, 0.19, 0.05);
+  // One static light/contact bake at scene setup; no extra GPU map or
+  // geometry. Multiply over the painted markings as well as concrete.
+  const bake = document.createElement('canvas');
+  bake.width = bake.height = FLOOR_BAKE_SIZE;
+  const bakeContext = bake.getContext('2d');
+  if (bakeContext) {
+    const image = bakeContext.createImageData(FLOOR_BAKE_SIZE, FLOOR_BAKE_SIZE);
+    image.data.set(bakedFloorPixels());
+    bakeContext.putImageData(image, 0, 0);
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(bake, 0, 0, size, size);
+    ctx.restore();
+  }
 }
 
 function paintCrate(ctx: CanvasRenderingContext2D, s: number) {

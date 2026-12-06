@@ -6,6 +6,8 @@ import type { CameraTurnSignal } from '../scene/cameraTurnSignal';
 import { CAMERA_LABELS } from '../scene/cameraViews';
 import type { CameraMode } from '../scene/cameraViews';
 import type { SceneResetSignal } from '../scene/resetSignal';
+import { GraphicsQualitySelect } from '../scene/GraphicsQualitySelect';
+import type { GraphicsPreference, GraphicsQuality } from '../scene/graphicsQuality';
 
 interface HoldButtonProps {
   input: TouchInput;
@@ -60,9 +62,10 @@ function actionKey(event: KeyboardEvent<HTMLButtonElement>) {
   if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
 }
 
-export function TouchToolbar({ input, camera, reset, ready, mode, onCycleCamera }: {
+export function TouchToolbar({ input, camera, reset, ready, mode, onCycleCamera, graphics, quality, onGraphics }: {
   input: TouchInput; camera: CameraTurnSignal; reset: SceneResetSignal; ready: boolean;
   mode: CameraMode; onCycleCamera: () => void;
+  graphics: GraphicsPreference; quality: GraphicsQuality; onGraphics: (preference: GraphicsPreference) => void;
 }) {
   return (
     <header className="touch-toolbar" aria-label="Warehouse actions">
@@ -78,6 +81,7 @@ export function TouchToolbar({ input, camera, reset, ready, mode, onCycleCamera 
       </div>
       <button type="button" className="touch-reset" aria-label="Reset level" onKeyDown={actionKey}
         onClick={() => { input.clear(); reset.request('manual'); }} disabled={!ready}>Reset</button>
+      <GraphicsQualitySelect preference={graphics} quality={quality} onChange={onGraphics} disabled={!ready} />
     </header>
   );
 }

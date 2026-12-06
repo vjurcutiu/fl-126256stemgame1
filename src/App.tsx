@@ -14,10 +14,17 @@ import { CAMERA_LABELS, nextCameraMode } from './scene/cameraViews';
 import type { CameraMode } from './scene/cameraViews';
 import { useTouchInput } from './touch/useTouchInput';
 import { TouchToolbar, TouchDrivingControls } from './touch/TouchControls';
+import { GraphicsQualitySelect } from './scene/GraphicsQualitySelect';
+import { graphicsBudget, graphicsDpr, resolveGraphicsQuality, loadGraphicsPreference, saveGraphicsPreference } from './scene/graphicsQuality';
+import type { GraphicsPreference } from './scene/graphicsQuality';
 import './workshop/workshop.css';
 import './touch/touch.css';
 
-function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
+function WarehouseScreen({ build, graphics, onGraphics }: {
+  build: ForkliftBuildV1;
+  graphics: GraphicsPreference;
+  onGraphics: (preference: GraphicsPreference) => void;
+}) {
   const [ready, setReady] = useState(false);
   const markReady = useCallback(() => setReady(true), []);
   const reset = useSceneReset();
@@ -25,6 +32,8 @@ function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
   const [mode, setMode] = useState<CameraMode>('isometric');
   const cycleCamera = useCallback(() => setMode(nextCameraMode), []);
   const touch = useTouchInput();
+  const quality = resolveGraphicsQuality(graphics, touch.enabled);
+  const budget = graphicsBudget(quality);
   const markFailed = useCallback(() => { touch.input.clear(); setReady(false); }, [touch.input]);
 
   useEffect(() => {
@@ -45,30 +54,36 @@ function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
       aria-label="STEM warehouse demo"
       data-testid="warehouse"
       data-scene-ready={ready}
+      data-graphics-preference={graphics}
+      data-graphics-quality={quality}
     >
-      {touch.enabled && <TouchToolbar input={touch.input} camera={camera} reset={reset} ready={ready} mode={mode} onCycleCamera={cycleCamera} />}
+      {touch.enabled && <TouchToolbar input={touch.input} camera={camera} reset={reset} ready={ready} mode={mode} onCycleCamera={cycleCamera}
+        graphics={graphics} quality={quality} onGraphics={onGraphics} />}
       <div className="warehouse-stage">
         <RenderBoundary onFailure={markFailed}>
           <Canvas
             orthographic
-            shadows
+            shadows={budget.shadowMapSize > 0}
             camera={sceneConfig.camera}
-            dpr={touch.enabled ? [1, 1.25] : [1, 1.5]}
+            dpr={graphicsDpr(quality)}
             frameloop="always"
             fallback={<RenderError />}
           >
-            <WarehouseScene onReady={markReady} build={build} reset={reset} camera={camera} touch={touch.input} mode={mode} lightingProfile={touch.enabled ? 'touch' : 'desktop'} />
+            <WarehouseScene onReady={markReady} build={build} reset={reset} camera={camera} touch={touch.input} mode={mode} lightingProfile={budget.lightingProfile} quality={quality} graphics={graphics} />
           </Canvas>
         </RenderBoundary>
       </div>
       {touch.enabled
         ? <TouchDrivingControls input={touch.input} ready={ready} />
         : <>
-          <button type="button" className="warehouse-camera-switch" aria-label="Switch camera view"
-            title="Switch camera view (V)" disabled={!ready} onClick={cycleCamera}
-            onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); }}>
-            <span>{CAMERA_LABELS[mode].name}</span><kbd>V</kbd>
-          </button>
+          <div className="warehouse-view-actions">
+            <button type="button" className="warehouse-camera-switch" aria-label="Switch camera view"
+              title="Switch camera view (V)" disabled={!ready} onClick={cycleCamera}
+              onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); }}>
+              <span>{CAMERA_LABELS[mode].name}</span><kbd>V</kbd>
+            </button>
+            <GraphicsQualitySelect preference={graphics} quality={quality} onChange={onGraphics} disabled={!ready} />
+          </div>
           <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>
         </>}
     </main>
@@ -78,6 +93,7 @@ function WarehouseScreen({ build }: { build: ForkliftBuildV1 }) {
 export function App() {
   const [screen, setScreen] = useState(() => screenFromHash(window.location.hash));
   const [build, setBuild] = useState<ForkliftBuildV1>(() => loadBuild());
+  const [graphics, setGraphics] = useState<GraphicsPreference>(loadGraphicsPreference);
   const [savedLocally, setSavedLocally] = useState<boolean | null>(null);
   const chooseAsset = useCallback((slot: ForkliftSlot, id: string) => {
     setBuild((previous) => selectAsset(previous, slot, id));
@@ -90,6 +106,7 @@ export function App() {
   useEffect(() => {
     setSavedLocally(saveBuild(build));
   }, [build]);
+  useEffect(() => { saveGraphicsPreference(graphics); }, [graphics]);
 
   useEffect(() => {
     const sync = () => setScreen(screenFromHash(window.location.hash));
@@ -102,5 +119,5 @@ export function App() {
   // readiness flag and input listeners. Returning to play mounts fresh physics.
   return screen === 'workshop'
     ? <WorkshopScreen build={build} onSelect={chooseAsset} onReset={resetBuild} onPreset={choosePreset} savedLocally={savedLocally} />
-    : <WarehouseScreen build={build} />;
+    : <WarehouseScreen build={build} graphics={graphics} onGraphics={setGraphics} />;
 }

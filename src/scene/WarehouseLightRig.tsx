@@ -26,6 +26,8 @@ export function WarehouseLightRig({ profile, build, vehicle, carriage, cargoRoot
   const marked = useRef<{ build: ForkliftBuildV1; vehicle: Group; carriage: Group } | null>(null);
   const vehicleCount = useRef(0);
   const carriageCount = useRef(0);
+  const untilReport = useRef(0);
+  const shadows = config.mapSize > 0;
 
   useLayoutEffect(() => {
     const light = key.current;
@@ -35,16 +37,18 @@ export function WarehouseLightRig({ profile, build, vehicle, carriage, cargoRoot
     Object.assign(shadow.camera, frustum);
     shadow.camera.updateProjectionMatrix();
     // Changing touch/desktop profile must not keep an old-size GPU map.
-    if (shadow.map && (shadow.map.width !== config.mapSize || shadow.map.height !== config.mapSize)) {
+    if (shadow.map && (!shadows || shadow.map.width !== config.mapSize || shadow.map.height !== config.mapSize)) {
       shadow.map.dispose();
       shadow.map = null;
     }
-    shadow.mapSize.set(config.mapSize, config.mapSize);
+    // Never allocate a zero-sized render target.
+    if (shadows) shadow.mapSize.set(config.mapSize, config.mapSize);
     shadow.bias = config.daylight.bias;
     shadow.normalBias = config.daylight.normalBias;
-    shadow.autoUpdate = true;
-    shadow.needsUpdate = true;
-  }, [config]);
+    shadow.autoUpdate = shadows;
+    shadow.needsUpdate = shadows;
+    untilReport.current = 0;
+  }, [config, shadows]);
 
   useLayoutEffect(() => {
     const shadow = key.current?.shadow;
@@ -60,14 +64,19 @@ export function WarehouseLightRig({ profile, build, vehicle, carriage, cargoRoot
 
   // A ref-only pass after physical transforms and before rendering. Mark
   // new asset groups on mount or build replacement, not on every frame.
-  useFrame(({ gl, scene }) => {
+  useFrame(({ gl, scene }, delta) => {
     const previous = marked.current;
     if (vehicle.current && carriage.current && (!previous || previous.build !== build ||
       previous.vehicle !== vehicle.current || previous.carriage !== carriage.current)) {
       vehicleCount.current = enableVehicleShadows(vehicle.current).casters;
       carriageCount.current = enableVehicleShadows(carriage.current).casters;
       marked.current = { build, vehicle: vehicle.current, carriage: carriage.current };
+      untilReport.current = 0;
     }
+    // Telemetry need not traverse the whole mounted scene every frame.
+    untilReport.current -= Number.isFinite(delta) ? Math.max(0, delta) : 0;
+    if (untilReport.current > 0) return;
+    untilReport.current = 0.20;
     const canvas = gl.domElement;
     const light = key.current;
     const map = light?.shadow.map;
@@ -85,28 +94,30 @@ export function WarehouseLightRig({ profile, build, vehicle, carriage, cargoRoot
     signal(canvas, 'lightingVersion', 'g04');
     signal(canvas, 'lightingProfile', profile);
     signal(canvas, 'lightingShadowEnabled', gl.shadowMap.enabled && Boolean(light?.castShadow));
-    signal(canvas, 'lightingShadowMapSize', map ? map.width + 'x' + map.height : 'pending');
+    signal(canvas, 'lightingShadowMapSize', map ? map.width + 'x' + map.height : shadows ? 'pending' : 'disabled');
     signal(canvas, 'lightingShadowAutoUpdate', Boolean(light?.shadow.autoUpdate && gl.shadowMap.autoUpdate));
     signal(canvas, 'lightingShadowLights', shadowLights);
     signal(canvas, 'lightingFixtureLights', fixtureLights);
     signal(canvas, 'lightingArchitectureCasters', architectureCasters);
-    signal(canvas, 'lightingShadowMapId', map?.texture.uuid ?? 'pending');
+    signal(canvas, 'lightingShadowMapId', map?.texture.uuid ?? (shadows ? 'pending' : 'none'));
     signal(canvas, 'lightingVehicleCasters', vehicleCount.current);
     signal(canvas, 'lightingCarriageCasters', carriageCount.current);
     signal(canvas, 'lightingCargoCasters', cargoCasters);
     signal(canvas, 'lightingStaticCasters', physicalCounts.casters);
     signal(canvas, 'lightingStaticReceivers', physicalCounts.receivers);
-    signal(canvas, 'lightingReady', Boolean(map && map.width === config.mapSize &&
-      map.height === config.mapSize && vehicleCount.current && carriageCount.current &&
-      cargoCasters && physicalCounts.receivers && gl.shadowMap.enabled && light?.castShadow &&
-      shadowLights === 1 && fixtureLights === config.fixtures.length && architectureCasters === 0));
+    const shadowReady = shadows
+      ? Boolean(map && map.width === config.mapSize && map.height === config.mapSize &&
+        gl.shadowMap.enabled && light?.castShadow && shadowLights === 1)
+      : !map && !gl.shadowMap.enabled && !light?.castShadow && shadowLights === 0;
+    signal(canvas, 'lightingReady', Boolean(shadowReady && vehicleCount.current && carriageCount.current &&
+      cargoCasters && physicalCounts.receivers && fixtureLights === config.fixtures.length && architectureCasters === 0));
   }, -0.5);
 
   return (
     <group ref={rig} name="warehouse-lighting">
       <hemisphereLight name="warehouse-ambient" args={[config.hemisphere.sky, config.hemisphere.ground, config.hemisphere.intensity]} />
       <directionalLight ref={key} name="warehouse-daylight" position={config.daylight.position}
-        color={config.daylight.color} intensity={config.daylight.intensity} castShadow />
+        color={config.daylight.color} intensity={config.daylight.intensity} castShadow={shadows} />
       {config.fixtures.map((light) => (
         <pointLight key={light.id} name={light.id + ':light'} position={light.position}
           color={light.color} intensity={light.intensity} distance={light.distance}

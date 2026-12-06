@@ -7,6 +7,7 @@ import type { CameraBox, CameraQuaternion, CameraRoom } from './cameraObstacles'
 import { chassisMount, mastMount, wheelEnvelope, wheelMounts } from '../vehicle/assets/mounts';
 import { overheadArchitecture } from './warehouseArt';
 import type { LightingProfile } from './warehouseLighting';
+import { budgetForProfile } from './graphicsQuality';
 
 export const ADVANCED_LIGHTING_VERSION = 'g05';
 export const ENVIRONMENT_WIDTH = 256;
@@ -16,11 +17,12 @@ export const CONTACT_TEXTURE_SIZE = 64;
 export const CONTACT_HEIGHT = 0.008;
 
 export function advancedLightingConfig(profile: LightingProfile) {
+  const budget = budgetForProfile(profile);
   return {
     exposure: 0.94,
-    reflectionIntensity: profile === 'desktop' ? 0.42 : 0.30,
-    headlightIntensity: profile === 'desktop' ? 26 : 18,
-    contactOpacity: profile === 'desktop' ? 0.28 : 0.23,
+    reflectionIntensity: budget.reflectionIntensity,
+    headlightIntensity: budget.headlightIntensity,
+    contactOpacity: budget.contactOpacity,
   };
 }
 
@@ -37,6 +39,7 @@ export interface HeadlampSpec {
 }
 
 export function headlampSpecs(profile: LightingProfile): HeadlampSpec[] {
+  if (!budgetForProfile(profile).headlights) return [];
   const x = Math.max(chassisMount.position[0] + chassisMount.size[0] / 2,
     mastMount.position[0] + mastMount.size[0] / 2) + 0.02;
   const y = chassisMount.position[1] + chassisMount.size[1] / 2 - 0.12;

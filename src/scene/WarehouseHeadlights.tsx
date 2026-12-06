@@ -52,6 +52,11 @@ export function WarehouseHeadlights({ profile, vehicle }: {
       }
     }
     const canvas = gl.domElement;
+    if (!count) {
+      delete canvas.dataset.headlightX;
+      delete canvas.dataset.headlightY;
+      delete canvas.dataset.headlightZ;
+    }
     canvas.dataset.lightingHeadlights = String(count);
     canvas.dataset.lightingHeadlightShadows = String(shadowCount);
     canvas.dataset.lightingHeadlightPositionError = positionError.toFixed(7);

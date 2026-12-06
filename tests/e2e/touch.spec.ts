@@ -75,7 +75,9 @@ async function assertLayout(page: Page, canvas: Locator) {
   expect(stickBounds).not.toBeNull();
   expect(stickBounds!.width).toBeGreaterThanOrEqual(92);
   expect(stickBounds!.height).toBeGreaterThanOrEqual(92);
-  for (const button of [...await buttons.all(), stick]) {
+  const quality = page.getByRole('combobox', { name: 'Graphics quality' });
+  await expect(quality).toBeVisible();
+  for (const button of [...await buttons.all(), stick, quality]) {
     const box = await button.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeGreaterThanOrEqual(43);
@@ -367,5 +369,49 @@ test('G01-T05 mobile camera mode switching keeps touch controls and the current 
   await expect(canvas).toHaveAttribute('data-visual-build', build!);
   await expect(canvas).toHaveAttribute('data-lighting-shadow-map-id', shadowMap!);
   await assertLayout(page, canvas);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('G07-T05 mobile quality presets preserve touch HUD, orientation and camera state', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.goto('/#/play');
+  const canvas = await gameReady(page);
+  const quality = page.getByRole('combobox', { name: 'Graphics quality' });
+  await expect(quality).toHaveValue('auto');
+  await expect(canvas).toHaveAttribute('data-graphics-quality', 'medium');
+  await quality.selectOption('low');
+  await expect(canvas).toHaveAttribute('data-graphics-quality', 'low');
+  await expect(canvas).toHaveAttribute('data-lighting-shadow-map-size', 'disabled');
+  await expect(canvas).toHaveAttribute('data-lighting-reflection-status', 'disabled');
+  await expect(canvas).toHaveAttribute('data-lighting-ready', 'true');
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(viewport);
+    await assertLayout(page, canvas);
+    await expect(canvas).toHaveAttribute('data-graphics-quality', 'low');
+    await testInfo.attach('G07-low-' + viewport.width + 'x' + viewport.height, { body: await page.screenshot(), contentType: 'image/png' });
+  }
+  const epoch = await canvas.getAttribute('data-reset-epoch');
+  const build = await canvas.getAttribute('data-visual-build');
+  await page.getByRole('button', { name: 'Switch camera view' }).tap();
+  await expect(canvas).toHaveAttribute('data-camera-mode', 'third-person');
+  await quality.selectOption('high');
+  await expect(canvas).toHaveAttribute('data-graphics-quality', 'high');
+  await expect(canvas).toHaveAttribute('data-lighting-shadow-map-size', '2048x2048');
+  await expect(canvas).toHaveAttribute('data-lighting-headlights', '2');
+  await expect(canvas).toHaveAttribute('data-lighting-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-camera-mode', 'third-person');
+  await expect(canvas).toHaveAttribute('data-camera-clear', 'true');
+  await expect(page.getByTestId('movement-thumbstick')).toBeVisible();
+  await quality.selectOption('auto');
+  await expect(canvas).toHaveAttribute('data-graphics-quality', 'medium');
+  await expect(canvas).toHaveAttribute('data-lighting-shadow-map-size', '1024x1024');
+  await page.getByRole('button', { name: 'Switch camera view' }).tap();
+  await expect(canvas).toHaveAttribute('data-camera-mode', 'first-person');
+  await expect(canvas).toHaveAttribute('data-driver-fork-tips-framed', 'true');
+  await page.getByRole('button', { name: 'Switch camera view' }).tap();
+  await expect(canvas).toHaveAttribute('data-camera-mode', 'isometric');
+  await assertLayout(page, canvas);
+  await expect(canvas).toHaveAttribute('data-reset-epoch', epoch!);
+  await expect(canvas).toHaveAttribute('data-visual-build', build!);
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

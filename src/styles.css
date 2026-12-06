@@ -46,3 +46,18 @@ html, body, #root {
 .warehouse-camera-switch:focus-visible { outline:3px solid #13778a; outline-offset:3px; }
 .warehouse-camera-switch:disabled { opacity:.5; cursor:default; }
 .warehouse-camera-switch kbd { font:inherit; font-size:11px; color:#4e6870; border:1px solid #b4c6c6; border-radius:4px; padding:1px 5px; }
+
+/* One compact native quality selector; no modal or new gameplay screen. */
+.warehouse-view-actions { position:absolute; z-index:2; top:16px; left:16px; display:flex; align-items:center; gap:8px; }
+.warehouse-view-actions .warehouse-camera-switch { position:static; }
+.graphics-quality-control {
+  display:flex; align-items:center; gap:6px; padding:4px 8px; min-height:38px;
+  color:#23313b; background:#f7fbf9ed; border:1px solid #53677540; border-radius:9px;
+  font-size:12px; font-weight:750;
+}
+.graphics-quality-control select {
+  min-width:64px; max-width:110px; min-height:30px; border:1px solid #b4c6c6;
+  border-radius:6px; background:#f6faf3; color:inherit; font:inherit; cursor:pointer;
+}
+.graphics-quality-control select:focus-visible { outline:3px solid #13778a; outline-offset:2px; }
+.graphics-quality-control select:disabled { opacity:.5; cursor:default; }

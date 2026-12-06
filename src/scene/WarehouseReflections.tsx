@@ -7,7 +7,7 @@ import { advancedLightingConfig, ADVANCED_LIGHTING_VERSION, environmentPixels,
   ENVIRONMENT_WIDTH, ENVIRONMENT_HEIGHT } from './advancedLighting';
 import type { LightingProfile } from './warehouseLighting';
 
-type ReflectionStatus = 'pending' | 'ready' | 'fallback' | 'error';
+type ReflectionStatus = 'pending' | 'ready' | 'fallback' | 'error' | 'disabled';
 
 export function WarehouseReflections({ profile }: { profile: LightingProfile }) {
   const gl = useThree((state) => state.gl);
@@ -15,11 +15,21 @@ export function WarehouseReflections({ profile }: { profile: LightingProfile }) 
   const status = useRef<ReflectionStatus>('pending');
   const owned = useRef<WebGLRenderTarget | null>(null);
   const config = advancedLightingConfig(profile);
+  const enabled = config.reflectionIntensity > 0;
 
-  // The PMREM resource is independent of camera or quality-profile
-  // switching. Only its intensity is adjusted. No background replacement.
+  // Medium and High share the same PMREM resource. Low releases it
+  // entirely; camera changes never recreate it. No background replacement.
   useLayoutEffect(() => {
     const prior = scene.environment;
+    if (!enabled) {
+      scene.environment = null;
+      status.current = 'disabled';
+      owned.current = null;
+      return () => {
+        if (scene.environment === null) scene.environment = prior;
+        status.current = 'pending';
+      };
+    }
     let generator: PMREMGenerator | null = null;
     let source: DataTexture | null = null;
     let target: WebGLRenderTarget | null = null;
@@ -61,7 +71,7 @@ export function WarehouseReflections({ profile }: { profile: LightingProfile }) 
       owned.current = null;
       status.current = 'pending';
     };
-  }, [gl, scene]);
+  }, [gl, scene, enabled]);
 
   useLayoutEffect(() => {
     const toneMapping = gl.toneMapping;

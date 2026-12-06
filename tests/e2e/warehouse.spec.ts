@@ -30,6 +30,8 @@ test('D01-T01 / D01-T02 @smoke production gameplay scene renders at direct entry
   expect(dimensions.height).toBeGreaterThan(0);
   await expect(page.getByRole('button')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Switch camera view' })).toBeEnabled();
+  await expect(page.getByRole('combobox', { name: 'Graphics quality' })).toHaveValue('auto');
+  await expect(canvas).toHaveAttribute('data-graphics-quality', 'high');
   await expect(canvas).toHaveAttribute('data-camera-mode', 'isometric');
   await expect(page.getByRole('link', { name: 'Workshop', exact: true })).toHaveAttribute('href', '#/workshop');
 

@@ -4,7 +4,9 @@ import { boundsCorners } from './cameraMath';
 import { overheadArchitecture } from './warehouseArt';
 import type { ArtFinish } from './warehouseArt';
 
-export type LightingProfile = 'desktop' | 'touch';
+import { budgetForProfile } from './graphicsQuality';
+import type { LightingProfile } from './graphicsQuality';
+export type { LightingProfile } from './graphicsQuality';
 export interface FixtureLight {
   id: string;
   position: Vec3;
@@ -28,9 +30,10 @@ const FIXTURE_COLOR = '#fff0d9';
 
 export function warehouseLightingConfig(profile: LightingProfile): WarehouseLightingConfig {
   const desktop = profile === 'desktop';
+  const budget = budgetForProfile(profile);
   // Reuse actual fixture lenses, not independently positioned lamps.
   // Four local lights on desktop, two on touch; no point shadow maps.
-  const fixtures = overheadArchitecture.filter((box) => box.finish === 'fixture' &&
+  const fixtures = overheadArchitecture.filter((box) => budget.fixtureLights > 0 && box.finish === 'fixture' &&
     (desktop ? Math.abs(box.position[0]) === 2 : box.position[0] === 0)).map((box): FixtureLight => ({
       id: box.id,
       position: [box.position[0], box.position[1] - box.size[1] / 2 - 0.06, box.position[2]],
@@ -41,8 +44,8 @@ export function warehouseLightingConfig(profile: LightingProfile): WarehouseLigh
     }));
   return {
     profile,
-    mapSize: desktop ? 2048 : 1024,
-    hemisphere: { sky: '#e5f1ff', ground: '#8397a7', intensity: 1.35 },
+    mapSize: budget.shadowMapSize,
+    hemisphere: { sky: '#e5f1ff', ground: '#8397a7', intensity: profile === 'low' ? 1.65 : 1.35 },
     daylight: { position: [...DAYLIGHT_POSITION], color: '#fff3de', intensity: 2.15, bias: -0.00015, normalBias: 0.022 },
     fixtures,
   };

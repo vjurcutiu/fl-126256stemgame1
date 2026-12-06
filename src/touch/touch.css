@@ -151,3 +151,19 @@
   .touch-toolbar { gap:3px; }
   .touch-camera-buttons { gap:3px; }
 }
+
+.touch-toolbar { flex-wrap:wrap; }
+.touch-toolbar .graphics-quality-control {
+  padding:0; border:0; background:transparent; min-height:44px; flex:none;
+}
+.touch-toolbar .graphics-quality-caption { display:none; }
+.touch-toolbar .graphics-quality-control select {
+  min-height:44px; min-width:64px; width:70px; max-width:70px;
+  font-size:11px; border-radius:10px; touch-action:manipulation;
+}
+@media (max-width:380px) {
+  /* A second narrow row is preferable to a clipped or tiny touch target. */
+  .touch-toolbar .graphics-quality-control { flex-basis:100%; justify-content:space-between; }
+  .touch-toolbar .graphics-quality-caption { display:block; font-size:11px; padding-left:6px; }
+  .touch-toolbar .graphics-quality-control select { flex:1; max-width:none; }
+}

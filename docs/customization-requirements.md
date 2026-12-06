@@ -142,7 +142,7 @@ Acceptance:
 - [x] Author consistent scale, seams, silhouettes, materials, mount orientation and left/right wheel details.
 - [x] Implement real option cards with geometry-derived thumbnails and instant selection/preview for each group.
 - [x] Add full geometry/combination checks; dependency-free descriptor probe passed all 15 variants and 243 combinations. Actual Three, browser and gameplay regression remain pending.
-- [x] Record asset provenance and provisional mesh budget (at most 140 forklift meshes; current descriptor maximum 127). Actual rendering performance measurements remain pending.
+- [x] Record asset provenance and the 140-mesh forklift budget. The redesigned set reaches 135 meshes. See [the C03 asset record](C03-status.md) for geometry counts and browser evidence.
 
 Acceptance:
 - C03-T01 (unit/catalog): exactly five slots and three valid distinct registered options per slot; enumerate all 243 valid selections and resolve each.

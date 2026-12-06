@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
-import { BoxGeometry, CylinderGeometry, Matrix4, Euler, Vector3, SphereGeometry, Quaternion } from 'three';
+import { Matrix4, Euler, Vector3, Quaternion } from 'three';
 import type { VisualMesh } from '../vehicle/assets/geometry';
+import { createMeshGeometry, meshScale } from '../vehicle/assets/meshGeometry';
 import type { AssetEntry } from '../vehicle/assets/catalog';
 import { forkMounts } from '../vehicle/assets/mounts';
 
@@ -9,14 +10,12 @@ type Face = { points: [number, number][]; depth: number; color: string; shade: n
 // Static orthographic miniatures from the exact mesh descriptors used in
 // the shared forklift renderer. No additional canvases or image downloads.
 function facesFor(part: VisualMesh, offset: Vector3, rearView = false): Face[] {
-  const geo = part.shape === 'box' ? new BoxGeometry(...part.size) :
-    part.shape === 'ellipsoid' ? new SphereGeometry(0.5, 10, 6) :
-      new CylinderGeometry(part.radius, part.radius, part.height, Math.min(12, part.segments));
+  const geo = createMeshGeometry(part, true);
   try {
     const matrix = new Matrix4().compose(
       new Vector3(...part.position).add(offset),
       new Quaternion().setFromEuler(new Euler(...(part.rotation ?? [0, 0, 0]))),
-      part.shape === 'ellipsoid' ? new Vector3(...part.size) : new Vector3(1, 1, 1),
+      new Vector3(...meshScale(part)),
     );
     const position = geo.getAttribute('position');
     const index = geo.getIndex();

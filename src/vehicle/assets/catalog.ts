@@ -21,8 +21,8 @@ export type AssetEntry<S extends ForkliftSlot = ForkliftSlot> = AssetMetadata<S>
 );
 export type ReadyAsset = Extract<AssetEntry, { status: 'ready' }>;
 
-const CLASSIC_SOURCE = 'Repository-authored procedural mesh, refined from the original forklift blockout. No external model or texture.';
-const ORIGINAL_SOURCE = 'Original procedural geometry and materials authored for this repository in C03; no external model, texture, trademark or attribution dependency.';
+const CLASSIC_SOURCE = 'Repository-authored procedural redesign of the original C03 classic part. Geometry and materials are original, with no external assets or third-party attribution.';
+const ORIGINAL_SOURCE = 'Repository-authored procedural redesign of the original C03 variant. Geometry and materials are original, with no external assets or third-party attribution.';
 
 export const assetCatalog = {
   wheels: [

@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, CylinderGeometry, SphereGeometry, Matrix4, Quaternion, Euler, Group, Vector3 } from 'three';
+import { Box3, Matrix4, Quaternion, Euler, Group, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../src/scene/config';
 import { chassisParts, forkliftConfig, forkliftWheels, liftParts } from '../../src/vehicle/config';
@@ -6,25 +6,33 @@ import { bodyMount, cabinMount, chassisMount, forkMounts, mastMount, rearMount, 
 import { assetCatalog, DEFAULT_BUILD, FORKLIFT_SLOTS, buildSignature, resolveAsset } from '../../src/vehicle/assets/catalog';
 import type { ForkliftSlot } from '../../src/vehicle/assets/catalog';
 import type { VisualMesh } from '../../src/vehicle/assets/geometry';
+import { createMeshGeometry, meshScale } from '../../src/vehicle/assets/meshGeometry';
 import { mountedBuildSignature } from '../../src/vehicle/assets/mountedBuild';
 import { cargoParts, palletizedCrate, PALLET_DECK_UNDERSIDE } from '../../src/scene/layout';
 
 // The same actual primitive parameters consumed by the R3F mesh adapter,
 // evaluated with Three transforms and bounds without a WebGL context.
 function vertices(part: VisualMesh, mount: Vec3 = [0, 0, 0]): Vector3[] {
-  const geometry = part.shape === 'box' ? new BoxGeometry(...part.size) :
-    part.shape === 'ellipsoid' ? new SphereGeometry(0.5, 24, 16) :
-      new CylinderGeometry(part.radius, part.radius, part.height, part.segments);
+  const geometry = createMeshGeometry(part);
   try {
     const matrix = new Matrix4().compose(
       new Vector3(...part.position).add(new Vector3(...mount)),
       new Quaternion().setFromEuler(new Euler(...(part.rotation ?? [0, 0, 0]))),
-      part.shape === 'ellipsoid' ? new Vector3(...part.size) : new Vector3(1, 1, 1),
+      new Vector3(...meshScale(part)),
     );
     const position = geometry.getAttribute('position');
     return Array.from({ length: position.count }, (_, i) =>
       new Vector3().fromBufferAttribute(position, i).applyMatrix4(matrix));
   } finally { geometry.dispose(); }
+}
+
+function dimensions(mesh: VisualMesh): readonly number[] {
+  switch (mesh.shape) {
+    case 'cylinder': return [mesh.radius, mesh.height, mesh.segments];
+    case 'lathe': return [mesh.segments, ...mesh.profile.map(([radius]) => radius)];
+    case 'rounded-box': return [...mesh.size, mesh.radius];
+    default: return mesh.size;
+  }
 }
 
 function bounds(meshes: readonly VisualMesh[], mount: Vec3 = [0, 0, 0]): Box3 {
@@ -132,15 +140,25 @@ describe('C03-T02 every authored asset fits the shared mounts', () => {
         expect(new Set(meshes.map((mesh) => mesh.id)).size).toBe(meshes.length);
         signatures.add(JSON.stringify(meshes.map((mesh) => ({
           shape: mesh.shape, position: mesh.position, rotation: mesh.rotation,
-          dimensions: mesh.shape === 'cylinder' ? [mesh.radius, mesh.height, mesh.segments] : mesh.size,
+          dimensions: dimensions(mesh), profile: mesh.shape === 'lathe' ? mesh.profile : undefined,
         }))));
         maxSlotMeshes = Math.max(maxSlotMeshes, meshes.length);
+        let triangles = 0;
         for (const mesh of meshes) {
           expect(mesh.position.every(Number.isFinite)).toBe(true);
           expect(/^#[0-9a-f]{6}$/i.test(mesh.color)).toBe(true);
-          const dimensions = mesh.shape === 'cylinder' ? [mesh.radius, mesh.height] : mesh.size;
-          expect(dimensions.every((v) => Number.isFinite(v) && v > 0)).toBe(true);
+          if (mesh.shape === 'lathe') {
+            expect(mesh.segments).toBeGreaterThanOrEqual(3);
+            expect(mesh.profile.length).toBeGreaterThanOrEqual(2);
+            expect(mesh.profile.every(([radius, axial]) => Number.isFinite(radius) && radius >= 0 && Number.isFinite(axial))).toBe(true);
+          } else {
+            expect(dimensions(mesh).every((v) => Number.isFinite(v) && v > 0)).toBe(true);
+          }
+          const geometry = createMeshGeometry(mesh);
+          triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+          geometry.dispose();
         }
+        expect(triangles).toBeLessThanOrEqual(5000);
       }
       expect(signatures.size).toBe(3);
       maxBuildMeshes += maxSlotMeshes * (slot === 'wheels' ? 4 : slot === 'forks' ? 2 : 1);
@@ -198,6 +216,31 @@ describe('C03-T02 every authored asset fits the shared mounts', () => {
       expect(mainBounds.min.x).toBeCloseTo(REAR_SEAM_X, 6);
       expect(rearBounds.max.x).toBeCloseTo(REAR_SEAM_X, 6);
       assertBox(mainBounds.union(rearBounds), chassisMount.position, chassisMount.size);
+    }
+  });
+
+  it('joins every body and rear with identical cross-sections and room for the tires', () => {
+    const seam = (meshes: readonly VisualMesh[], mount: Vec3) => new Set(
+      meshes.flatMap((mesh) => vertices(mesh, mount))
+        .filter((point) => Math.abs(point.x - REAR_SEAM_X) <= tolerance)
+        .map((point) => [point.y, point.z].map((value) => Math.round(value / tolerance)).join(',')),
+    );
+    const reference = seam(classic('body'), bodyMount.position);
+    expect(reference.size).toBeGreaterThan(0);
+    for (const [assets, mount] of [[assetCatalog.body, bodyMount], [assetCatalog.rear, rearMount]] as const) {
+      for (const asset of assets) {
+        expect(seam(asset.geometry(1), mount.position)).toEqual(reference);
+        for (const mesh of asset.geometry(1)) {
+          for (const point of vertices(mesh, mount.position)) {
+            for (const wheel of wheelMounts) {
+              const halfWidth = wheelEnvelope.width / 2;
+              if (Math.abs(point.z - wheel.position[2]) > halfWidth + tolerance) continue;
+              const distance = Math.hypot(point.x - wheel.position[0], point.y - wheel.position[1]);
+              expect(distance, asset.id + '/' + mesh.id).toBeGreaterThanOrEqual(wheelEnvelope.radius - tolerance);
+            }
+          }
+        }
+      }
     }
   });
 });

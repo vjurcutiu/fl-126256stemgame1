@@ -1,33 +1,28 @@
+import { useEffect, useMemo } from 'react';
 import type { Group } from 'three';
 import type { Vec3 } from '../scene/config';
 import { bodyMount, rearMount, cabinMount, mastMount, forkMounts, wheelMounts } from './assets/mounts';
 import { commonMast } from './assets/geometry';
 import type { VisualMesh, WheelSide } from './assets/geometry';
+import { createMeshGeometry, meshScale } from './assets/meshGeometry';
 import { DEFAULT_BUILD, resolveAsset } from './assets/catalog';
 import type { ForkliftBuildV1, ForkliftSlot } from './assets/catalog';
 
-function MeshParts({ meshes }: { meshes: readonly VisualMesh[] }) {
+function MeshPart({ part }: { part: VisualMesh }) {
+  const geometry = useMemo(() => createMeshGeometry(part), [part]);
+  // R3F leaves external primitives under the owner's disposal control.
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <>
-      {meshes.map((part) => (
-        <mesh key={part.id} position={part.position} rotation={part.rotation}
-          scale={part.shape === 'ellipsoid' ? part.size : undefined}>
-          {part.shape === 'box'
-            ? <boxGeometry args={part.size} />
-            : part.shape === 'ellipsoid'
-              ? <sphereGeometry args={[0.5, 24, 16]} />
-              : <cylinderGeometry args={[part.radius, part.radius, part.height, part.segments]} />}
-          <meshStandardMaterial
-            color={part.color}
-            roughness={part.roughness}
-            metalness={part.metalness}
-            emissive={part.emissive}
-            emissiveIntensity={part.emissiveIntensity}
-          />
-        </mesh>
-      ))}
-    </>
+    <mesh position={part.position} rotation={part.rotation} scale={meshScale(part)}>
+      <primitive object={geometry} attach="geometry" />
+      <meshStandardMaterial color={part.color} roughness={part.roughness} metalness={part.metalness}
+        emissive={part.emissive} emissiveIntensity={part.emissiveIntensity} />
+    </mesh>
   );
+}
+
+function MeshParts({ meshes }: { meshes: readonly VisualMesh[] }) {
+  return <>{meshes.map((part) => <MeshPart key={part.id} part={part} />)}</>;
 }
 
 function AssetGroup({ build, slot, position, side = 1 }: {

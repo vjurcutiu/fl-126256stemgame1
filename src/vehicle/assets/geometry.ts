@@ -1,7 +1,8 @@
 import type { Vec3 } from '../../scene/config';
-import { bodyMount, rearMount, cabinMount, mastMount, forkMounts, wheelEnvelope } from './mounts';
+import { bodyMount, rearMount, cabinMount, mastMount, forkMounts, wheelEnvelope, wheelMounts } from './mounts';
 
 export type WheelSide = -1 | 1;
+type ProfilePoint = [radius: number, axial: number];
 
 interface MeshBase {
   id: string;
@@ -18,18 +19,32 @@ export type VisualMesh = MeshBase & (
   | { shape: 'box'; size: Vec3 }
   | { shape: 'cylinder'; radius: number; height: number; segments: number }
   | { shape: 'ellipsoid'; size: Vec3 }
+  | { shape: 'rounded-box'; size: Vec3; radius: number }
+  | { shape: 'lathe'; profile: readonly ProfilePoint[]; segments: number }
 );
 
 export type AssetGeometry = (side: WheelSide) => readonly VisualMesh[];
 type Finish = Pick<MeshBase, 'roughness' | 'metalness' | 'emissive' | 'emissiveIntensity'>;
 
-const steel: Finish = { roughness: 0.48, metalness: 0.5 };
-const plastic: Finish = { roughness: 0.42, metalness: 0.05 };
-const rubber: Finish = { roughness: 0.96 };
-const glow = (color: string): Finish => ({ emissive: color, emissiveIntensity: 0.6, roughness: 0.42 });
+const steel: Finish = { roughness: 0.39, metalness: 0.38 };
+const plastic: Finish = { roughness: 0.38, metalness: 0.06 };
+const rubber: Finish = { roughness: 0.88 };
+const glow = (color: string): Finish => ({ emissive: color, emissiveIntensity: 0.48, roughness: 0.32 });
+const graphite = '#263345';
+const silver = '#beceda';
+const amber = '#ffbd49';
+const ice = '#94fff3';
 
 function box(id: string, size: Vec3, color: string, position: Vec3 = [0, 0, 0], finish: Finish = {}, rotation?: Vec3): VisualMesh {
   return { id, shape: 'box', size, color, position, roughness: 0.85, ...finish, rotation };
+}
+function rounded(id: string, size: Vec3, radius: number, color: string, position: Vec3 = [0, 0, 0],
+  finish: Finish = plastic, rotation?: Vec3): VisualMesh {
+  return { id, shape: 'rounded-box', size, radius, color, position, ...finish, rotation };
+}
+function lathe(id: string, profile: readonly ProfilePoint[], segments: number, color: string, position: Vec3,
+  rotation: Vec3, finish: Finish): VisualMesh {
+  return { id, shape: 'lathe', profile, segments, color, position, rotation, ...finish };
 }
 function oval(id: string, size: Vec3, color: string, position: Vec3, finish: Finish = {}): VisualMesh {
   return { id, shape: 'ellipsoid', size, color, position, roughness: 0.6, ...finish };
@@ -44,209 +59,313 @@ function rearDisc(id: string, radius: number, height: number, color: string, pos
 }
 
 const r = wheelEnvelope.radius;
-const w = wheelEnvelope.width;
-const face = (side: WheelSide, offset: number) => side * (w / 2 + offset);
+const shoulder = wheelEnvelope.width / 2;
+const face = (side: WheelSide, offset: number) => side * (shoulder + offset);
 
-// Wheel variants retain the exact tire rolling radius and axis. Tread
-// decorations live inside that radius and the pre-existing hub allowance.
-export const classicWheel: AssetGeometry = (side) => [
-  axleDisc('tire', r, w, '#26333d', [0, 0, 0], rubber),
-  axleDisc('rim', 0.158, 0.018, '#536774', [0, 0, face(side, 0.006)], steel),
-  axleDisc('hub', 0.112, 0.023, '#b8c5cc', [0, 0, face(side, 0.018)], steel),
+function tire(positiveHalf: readonly ProfilePoint[], color: string): VisualMesh {
+  const profile: ProfilePoint[] = [
+    [0, -shoulder],
+    ...[...positiveHalf].reverse().map(([radius, z]): ProfilePoint => [radius, -z]),
+    ...positiveHalf,
+    [0, shoulder],
+  ];
+  return lathe('tire', profile, 32, color, [0, 0, 0], [Math.PI / 2, 0, 0], rubber);
+}
+
+function wheelFace(id: string, profile: readonly ProfilePoint[], side: WheelSide, segments: number,
+  color: string, finish: Finish): VisualMesh {
+  return lathe(id, profile, segments, color, [0, 0, face(side, 0)], [side * Math.PI / 2, 0, 0], finish);
+}
+
+function bothSides(build: AssetGeometry): AssetGeometry {
+  const left = build(-1);
+  const right = build(1);
+  return (side) => side === -1 ? left : right;
+}
+
+// Each molded tire has its own shoulders and a continuous band at rolling radius.
+// The hub stack is mirrored inside the original one-sided extension.
+const workTire = tire([[r - 0.012, 0.009], [r, 0.017], [r, 0.059], [r - 0.009, 0.082],
+  [r - 0.026, 0.096], [0.183, shoulder]], '#303743');
+export const classicWheel = bothSides((side) => [
+  workTire,
+  wheelFace('rolled-steel-rim', [[0, -0.006], [0.173, -0.006], [0.178, 0.004],
+    [0.166, 0.014], [0.145, 0.014], [0.132, 0.005], [0, 0.005]], side, 32, '#6d8392', steel),
+  axleDisc('hub', 0.077, 0.025, graphite, [0, 0, face(side, 0.016)], steel, 16),
+  axleDisc('axle-cap', 0.044, 0.019, amber, [0, 0, face(side, 0.026)], plastic, 12),
   ...Array.from({ length: 5 }, (_, i) => {
-    const a = i * Math.PI * 2 / 5;
-    return axleDisc('lug-' + i, 0.018, 0.009, '#33434c',
-      [Math.cos(a) * 0.075, Math.sin(a) * 0.075, face(side, 0.03)], steel, 12);
+    const angle = side * i * Math.PI * 2 / 5;
+    return axleDisc('lug-' + i, 0.017, 0.017, silver,
+      [Math.cos(angle) * 0.102, Math.sin(angle) * 0.102, face(side, 0.008)], steel, 6);
   }),
-  box('rotation-mark', [0.07, 0.022, 0.01], '#f4c652', [0.126, 0, face(side, 0.024)], plastic),
-];
+  rounded('index-mark', [0.043, 0.019, 0.01], 0.004, amber, [0.153, 0, face(side, 0.015)]),
+]);
 
-export const monsterWheel: AssetGeometry = (side) => [
-  axleDisc('tire', r, w, '#26323a', [0, 0, 0], rubber),
-  axleDisc('sidewall', 0.224, 0.014, '#414d53', [0, 0, face(side, 0.004)], rubber),
-  ...Array.from({ length: 12 }, (_, i) => {
-    const a = i * Math.PI / 6;
-    return box('tread-' + i, [0.078, 0.037, 0.018], i % 2 ? '#202930' : '#596269',
-      [Math.cos(a) * 0.202, Math.sin(a) * 0.202, face(side, 0.008)], rubber, [0, 0, a]);
+const monsterTire = tire([[r - 0.006, 0.008], [r, 0.025], [r, 0.038], [r - 0.014, 0.058],
+  [r - 0.033, 0.079], [r - 0.049, 0.094], [0.161, shoulder]], '#292936');
+const monsterTreads = Array.from({ length: 12 }, (_, i) => {
+  const angle = i * Math.PI / 6;
+  const center = r - 0.019;
+  return rounded('tread-' + i, [0.027, 0.076, i % 2 ? 0.177 : 0.166], 0.009, '#434351',
+    [Math.cos(angle) * center, Math.sin(angle) * center, 0], rubber, [0, 0, angle]);
+});
+export const monsterWheel = bothSides((side) => [
+  monsterTire,
+  ...monsterTreads,
+  wheelFace('cast-beadlock', [[0, -0.009], [0.155, -0.009], [0.163, 0.003],
+    [0.153, 0.017], [0.121, 0.017], [0.109, 0.007], [0, 0.007]], side, 24, '#f17b51', plastic),
+  axleDisc('hex-nut', 0.073, 0.031, '#53394a', [0, 0, face(side, 0.014)], steel, 6),
+  axleDisc('nut-cap', 0.042, 0.017, '#f6d8a3', [0, 0, face(side, 0.028)], steel, 6),
+  ...Array.from({ length: 3 }, (_, i) => {
+    const angle = side * i * Math.PI * 2 / 3 + Math.PI / 2;
+    return axleDisc('bead-bolt-' + i, 0.019, 0.014, silver,
+      [Math.cos(angle) * 0.124, Math.sin(angle) * 0.124, face(side, 0.018)], steel, 6);
   }),
-  axleDisc('heavy-rim', 0.143, 0.024, '#ef7d45', [0, 0, face(side, 0.016)], plastic, 12),
-  axleDisc('hub-cap', 0.065, 0.019, '#e8d8ae', [0, 0, face(side, 0.026)], steel, 6),
-];
+]);
 
-export const neonWheel: AssetGeometry = (side) => [
-  axleDisc('tire', r, w, '#152936', [0, 0, 0], rubber),
-  axleDisc('luminous-rim', 0.205, 0.018, '#4ce7dd', [0, 0, face(side, 0.009)], glow('#30bfbf')),
-  axleDisc('rim-recess', 0.174, 0.023, '#224765', [0, 0, face(side, 0.018)], steel),
-  ...Array.from({ length: 6 }, (_, i) => {
-    const a = i * Math.PI / 3;
-    return box('spoke-' + i, [0.108, 0.026, 0.008], '#b6f1ef',
-      [Math.cos(a) * 0.109, Math.sin(a) * 0.109, face(side, 0.031)], glow('#57bfbf'), [0, 0, a]);
+const neonTire = tire([[r, 0.013], [r, 0.064], [r - 0.005, 0.085],
+  [r - 0.018, 0.097], [0.196, shoulder]], '#202f43');
+export const neonWheel = bothSides((side) => [
+  neonTire,
+  wheelFace('turbine-dish', [[0, -0.014], [0.208, -0.014], [0.214, 0.002],
+    [0.198, 0.016], [0.171, 0.017], [0.145, 0.005], [0, 0.005]], side, 32, '#456b89', steel),
+  wheelFace('light-ring', [[0.185, 0.015], [0.193, 0.015], [0.195, 0.022],
+    [0.183, 0.022], [0.180, 0.017]], side, 32, ice, glow('#4ed3cd')),
+  ...Array.from({ length: 5 }, (_, i) => {
+    const angle = side * i * Math.PI * 2 / 5;
+    return rounded('turbine-blade-' + i, [0.105, 0.042, 0.017], 0.007, silver,
+      [Math.cos(angle) * 0.105, Math.sin(angle) * 0.105, face(side, 0.014)], steel,
+      [0, 0, angle + side * 0.54]);
   }),
-  axleDisc('core', 0.065, 0.014, '#b7e9fc', [0, 0, face(side, 0.03)], steel, 12),
-];
+  axleDisc('turbine-hub', 0.068, 0.03, graphite, [0, 0, face(side, 0.017)], steel, 20),
+  axleDisc('core', 0.034, 0.015, ice, [0, 0, face(side, 0.030)], glow('#4ed3cd'), 12),
+]);
 
 // Every tine retains full-width continuous upper and lower contact slabs.
-// The narrower middle web leaves room for visible sculpted side detailing
-// inside the original collider, rather than coplanar decals or protrusions.
-const tineSize = forkMounts[0].size;
-function forkCore(color: string, finish: Finish = steel): VisualMesh[] {
-  const [length, height, width] = tineSize;
-  const skin = 0.015;
+// The recessed web leaves room for hardware on both flanks of each tine.
+const [tineLength, tineHeight, tineWidth] = forkMounts[0].size;
+function forkCore(surface: string, web: string, skin: number, finish: Finish = steel): VisualMesh[] {
   return [
-    box('tine-top', [length, skin, width], color, [0, (height - skin) / 2, 0], finish),
-    box('tine-bottom', [length, skin, width], color, [0, -(height - skin) / 2, 0], finish),
-    box('tine-web', [length, height - 2 * skin, width - 0.026], color, [0, 0, 0], finish),
+    box('tine-top', [tineLength, skin, tineWidth], surface, [0, (tineHeight - skin) / 2, 0], finish),
+    box('tine-bottom', [tineLength, skin, tineWidth], surface, [0, -(tineHeight - skin) / 2, 0], finish),
+    rounded('tine-web', [tineLength - 0.006, tineHeight - skin, tineWidth - 0.038], 0.016, web,
+      [0, 0, 0], steel),
   ];
 }
-function tineSide(id: string, x: number, length: number, color: string, side: WheelSide, height = 0.062): VisualMesh {
-  return box(id, [length, height, 0.015], color, [x, 0, side * (tineSize[2] / 2 - 0.0075)], plastic);
+function tinePanel(id: string, size: Vec3, color: string, x: number, flank: WheelSide,
+  inset: number, finish: Finish = plastic, tilt = 0): VisualMesh {
+  return rounded(id + '-' + flank, size, Math.min(0.012, size[2] * 0.45), color,
+    [x, 0, flank * (tineWidth / 2 - size[2] / 2 - inset)], finish, [0, 0, tilt]);
 }
-export const classicFork: AssetGeometry = (side) => [
-  ...forkCore('#899da8'),
-  tineSide('root-reinforcement', -0.31, 0.17, '#415663', side),
-  tineSide('safety-tip', 0.365, 0.12, '#f4be4d', side),
+const tineFlanks = [-1, 1] as const;
+const classicForkMeshes = [
+  ...forkCore('#b1c3d0', '#597485', 0.013),
+  ...tineFlanks.flatMap((flank) => [
+    tinePanel('forged-heel', [0.23, 0.069, 0.027], '#3b5365', -0.304, flank, 0.002, steel),
+    tinePanel('safety-toe', [0.138, 0.061, 0.027], amber, 0.359, flank, 0.001),
+    axleDisc('rivet-' + flank, 0.019, 0.008, silver,
+      [-0.326, 0, flank * (tineWidth / 2 - 0.004)], steel, 8),
+  ]),
 ];
-export const clawFork: AssetGeometry = (side) => [
-  ...forkCore('#536985'),
-  tineSide('claw-root', -0.30, 0.23, '#da6855', side),
-  tineSide('claw-mid', -0.04, 0.20, '#ed9864', side, 0.052),
-  tineSide('claw-tip', 0.33, 0.19, '#f2d6a5', side, 0.042),
-  ...[-0.165, 0.10, 0.215].map((x, i) => tineSide('joint-' + i, x, 0.035, '#263c50', side, 0.054)),
-];
-export const brickFork: AssetGeometry = (side) => [
-  ...forkCore('#d9b540', plastic),
-  ...[-0.32, -0.12, 0.08, 0.28].map((x, i) =>
-    tineSide('block-' + i, x, 0.17, ['#ef8b47', '#64b9ad', '#f4d872', '#ea6d63'][i], side)),
-];
+export const classicFork: AssetGeometry = () => classicForkMeshes;
 
-// Classic cage uses the exact existing cab bounds; the other two designs
-// keep all geometry inside the same cab envelope. The cabin is decorative.
+export const clawFork = bothSides((side) => [
+  ...forkCore('#455571', '#323a57', 0.010),
+  ...tineFlanks.flatMap((flank) => [
+    tinePanel('pivot-housing', [0.235, 0.074, 0.03], '#e67959', -0.307, flank, 0.004),
+    tinePanel('claw-toe', [0.225, 0.055, 0.026], '#ffe0a6', 0.313, flank, 0.001, steel, -0.10),
+  ]),
+  axleDisc('pivot', 0.028, 0.015, '#f4c38f',
+    [-0.324, 0, side * (tineWidth / 2 - 0.0075)], steel, 12),
+  tinePanel('actuator-shaft', [0.36, 0.032, 0.026], silver, -0.027, side, 0.004, steel),
+]);
+
+export const brickFork = bothSides((side) => [
+  ...forkCore('#efbc56', '#70523d', 0.019, plastic),
+  ...tineFlanks.flatMap((flank) => [
+    ...[-0.284, 0, 0.284].map((x, i) =>
+      tinePanel('molded-shoe-' + i, [0.252, 0.057, 0.026],
+        ['#ee816a', '#69bdb1', '#fff0bd'][flank === side ? i : 2 - i], x, flank, 0.003)),
+  ]),
+]);
+
 const [cx, cy, cz] = cabinMount.size;
 const cabinBottom = -cy / 2;
 const cabinTop = cy / 2;
+const glass: Finish = { roughness: 0.19, metalness: 0.22 };
 const classicCabinMeshes: VisualMesh[] = [
-  box('floor', [cx, 0.085, cz], '#435563', [0, cabinBottom + 0.0425, 0], steel),
-  box('roof', [cx, 0.075, cz], '#e8b746', [0, cabinTop - 0.0375, 0], plastic),
-  ...[-1, 1].flatMap((a) => [-1, 1].map((b) =>
-    box('pillar-' + a + ':' + b, [0.065, cy - 0.12, 0.065], '#3f5263',
-      [a * (cx / 2 - 0.033), 0, b * (cz / 2 - 0.033)], steel))),
-  box('seat', [0.26, 0.085, 0.35], '#263d46', [-0.10, -0.105, 0], plastic),
-  box('seat-back', [0.07, 0.24, 0.35], '#263d46', [-0.22, 0.018, 0], plastic),
-  box('dashboard', [0.15, 0.10, 0.38], '#647c87', [0.23, 0.005, 0], steel),
+  rounded('cast-floor', [cx, 0.091, cz], 0.040, '#405267', [0, cabinBottom + 0.0455, 0], steel),
+  rounded('canopy', [cx * 0.89, 0.112, cz * 0.94], 0.052, '#f2a834', [-0.016, cabinTop - 0.062, 0]),
+  ...[-1, 1].flatMap((end) => [-1, 1].map((side) =>
+    rounded('roll-bar-' + end + ':' + side, [0.072, cy - 0.105, 0.076], 0.024, graphite,
+      [end * 0.257 - 0.019, -0.01, side * 0.296], steel, [side * -0.09, 0, end * 0.17]))),
+  rounded('seat-cushion', [0.255, 0.088, 0.32], 0.035, '#97624a', [-0.121, -0.139, 0], rubber),
+  rounded('seat-back', [0.085, 0.249, 0.31], 0.039, '#9b5b43', [-0.223, -0.021, 0], rubber, [0, 0, 0.19]),
+  rounded('control-pod', [0.172, 0.102, 0.44], 0.036, '#718799', [0.211, -0.034, 0], steel, [0, 0, -0.17]),
+  rounded('canopy-inlay', [0.382, 0.014, 0.46], 0.006, '#c98129', [-0.071, cabinTop - 0.007, 0]),
 ];
 export const classicCabin: AssetGeometry = () => classicCabinMeshes;
 
 const bubbleCabinMeshes: VisualMesh[] = [
-  box('pod-base', [cx - 0.045, 0.085, cz], '#2b7c8e', [-0.0225, cabinBottom + 0.0425, 0], plastic),
-  oval('bubble-shell', [cx * 0.86, cy - 0.065, cz], '#77b4ca', [0, 0.0325, 0], { roughness: 0.22, metalness: 0.14 }),
-  oval('visor', [0.25, 0.22, 0.58], '#294d65', [0.25, 0.09, 0], { roughness: 0.24, metalness: 0.12 }),
-  ...[-1, 1].map((side) => axleDisc('pod-hinge-' + side, 0.098, 0.018, '#f6bd65',
-    [-0.12, -0.06, side * 0.35], plastic, 16)),
-  box('dash-light', [0.048, 0.035, 0.19], '#b4fff3', [cx / 2 - 0.024, cabinBottom + 0.0425, 0], glow('#5ae4d7')),
+  rounded('pod-sill', [cx * 0.94, 0.14, cz * 0.89], 0.062, '#3c6475', [-0.01, cabinBottom + 0.07, 0]),
+  oval('canopy-flange', [cx, 0.29, cz], '#43aeaa', [0, -0.081, 0], plastic),
+  oval('bubble-glass', [cx * 0.95, 0.432, cz * 0.92], '#234869', [-0.004, cabinTop - 0.216, 0], glass),
+  rounded('dorsal-rail', [0.212, 0.065, 0.134], 0.031, '#a4e0ce', [-0.226, 0.178, 0],
+    plastic, [0, 0, 0.63]),
+  ...[-1, 1].flatMap((side) => [
+    axleDisc('canopy-hinge-' + side, 0.082, 0.05, '#efac55', [-0.1, -0.062, side * (cz / 2 - 0.025)], steel, 20),
+    axleDisc('hinge-pin-' + side, 0.032, 0.022, '#315467', [-0.1, -0.062, side * (cz / 2 - 0.011)], steel, 12),
+  ]),
+  rounded('nose-marker', [0.035, 0.042, 0.167], 0.015, ice, [0.342, -0.081, 0], glow('#4ed3cd')),
 ];
 export const bubbleCabin: AssetGeometry = () => bubbleCabinMeshes;
 
 const robotCabinMeshes: VisualMesh[] = [
-  box('robot-shell', [cx - 0.03, cy, cz * 0.88], '#8194bc', [-0.015, 0, 0], plastic),
-  box('face-panel', [0.028, 0.31, 0.54], '#243b54', [cx / 2 - 0.022, 0.025, 0], plastic),
-  ...[-1, 1].map((side) => box('eye-' + side, [0.008, 0.092, 0.13], '#b9fff0',
-    [cx / 2 - 0.004, 0.074, side * 0.13], glow('#57dccb'))),
-  box('smile', [0.008, 0.032, 0.19], '#f4c568', [cx / 2 - 0.004, -0.067, 0], glow('#d5a856')),
-  ...[-1, 1].map((side) => axleDisc('ear-' + side, 0.12, 0.046, '#f3bb64',
-    [-0.07, 0.025, side * (cz / 2 - 0.023)], plastic, 16)),
+  rounded('neck-joint', [0.5, 0.168, cz * 0.71], 0.057, '#344662', [-0.072, cabinBottom + 0.084, 0], steel),
+  rounded('robot-shell', [cx * 0.91, 0.429, cz * 0.88], 0.094, '#7485c0', [-0.029, 0.042, 0]),
+  rounded('wraparound-face', [0.328, 0.236, cz * 0.97], 0.067, '#28354f', [0.196, 0.054, 0], glass),
+  ...[-1, 1].flatMap((side) => [
+    rounded('eye-' + side, [0.02, 0.089, 0.111], 0.009, ice, [0.364, 0.072, side * 0.181], glow('#58e4d8')),
+    axleDisc('ear-' + side, 0.125, 0.078, '#eda94d', [-0.127, 0.033, side * (cz / 2 - 0.042)], plastic, 20),
+    axleDisc('ear-socket-' + side, 0.057, 0.027, '#405270', [-0.127, 0.033, side * (cz / 2 - 0.0135)], steel, 12),
+  ]),
+  rounded('rear-hatch', [0.069, 0.124, 0.32], 0.031, '#a0b4dd', [-0.34, 0.054, 0]),
 ];
 export const robotCabin: AssetGeometry = () => robotCabinMeshes;
 
-// Independent adjacent body/rear sections. Shared seam slabs keep every
-// combination compatible. Insets provide space for layered visible panels.
 const [bx, by, bz] = bodyMount.size;
-function sidePanel(id: string, x: number, y: number, sizeX: number, sizeY: number, side: number, color: string, depth = 0.014, inset = 0): VisualMesh {
-  return box(id, [sizeX, sizeY, depth], color, [x, y, side * (bz / 2 - depth / 2 - inset)], plastic);
-}
-function bodyCore(color: string): VisualMesh[] {
+const shoulderBase = wheelEnvelope.radius * 2 - bodyMount.position[1] + 0.005;
+const shoulderHeight = by / 2 - shoulderBase;
+const sillHeight = by - shoulderHeight;
+const sillWidth = 2 * (Math.abs(wheelMounts[0].position[2]) - shoulder) - 0.020;
+
+// Each side of the cosmetic seam uses the same stepped cross-section. The
+// lower section clears the inside tire faces, and the wide shoulder sits above them.
+function chassisCoupling(x: number): VisualMesh[] {
+  const depth = 0.042;
   return [
-    box('body-shell', [bx, by, bz - 0.034], color, [0, 0, 0], plastic),
-    box('rear-seam', [0.035, by, bz], color, [-bx / 2 + 0.0175, 0, 0], plastic),
-    box('front-seam', [0.035, by, bz], color, [bx / 2 - 0.0175, 0, 0], plastic),
+    box('coupling-shoulder', [depth, shoulderHeight, bz], graphite, [x, by / 2 - shoulderHeight / 2, 0], plastic),
+    box('coupling-sill', [depth, sillHeight, sillWidth], graphite, [x, -by / 2 + sillHeight / 2, 0], steel),
   ];
 }
+
+const bodyFoundation = [
+  ...chassisCoupling(-bx / 2 + 0.021),
+  rounded('cast-sill', [bx - 0.025, sillHeight + 0.065, sillWidth - 0.015], 0.059, '#344252',
+    [0.0125, -by / 2 + (sillHeight + 0.065) / 2, 0], steel),
+];
+
+function sidePanel(id: string, size: Vec3, color: string, x: number, y: number,
+  side: number, inset = 0, finish: Finish = plastic, tilt = 0): VisualMesh {
+  return rounded(id + '-' + side, size, Math.min(0.026, size[2] * 0.45), color,
+    [x, y, side * (bz / 2 - size[2] / 2 - inset)], finish, [0, 0, tilt]);
+}
+
 const classicBodyMeshes = [
-  ...bodyCore('#e7ae31'),
+  ...bodyFoundation,
+  rounded('cast-engine-hood', [bx - 0.069, shoulderHeight - 0.004, bz - 0.025], 0.084, '#e99a31',
+    [0.0075, by / 2 - (shoulderHeight + 0.004) / 2, 0]),
+  rounded('mast-saddle', [0.167, 0.184, 0.69], 0.053, '#677d8b', [bx / 2 - 0.0835, 0.113, 0], steel),
   ...[-1, 1].flatMap((side) => [
-    sidePanel('lower-rail-' + side, 0, -0.21, bx * 0.90, 0.10, side, '#715b3d', 0.018),
-    sidePanel('service-panel-' + side, -0.04, 0.07, 0.60, 0.25, side, '#f4c653', 0.018, 0.005),
-    ...[-0.21, -0.10, 0.01].map((x, i) =>
-      sidePanel('vent-' + side + ':' + i, x, 0.07, 0.05, 0.14, side, '#9e732f', 0.008)),
+    sidePanel('engine-access', [0.451, 0.174, 0.066], '#ba702d', -0.16, 0.144, side, 0.011),
+    sidePanel('recessed-grille', [0.276, 0.101, 0.034], '#414c5a', -0.183, 0.152, side, 0.006),
+    ...[-0.237, -0.127].map((x, i) =>
+      sidePanel('grille-fin-' + i, [0.058, 0.079, 0.023], '#8495a4', x, 0.155, side, 0.001, steel, -0.23)),
+    sidePanel('boarding-step', [0.283, 0.091, 0.114], '#637482', -0.190, -0.082, side, 0.019, steel),
   ]),
 ];
 export const classicBody: AssetGeometry = () => classicBodyMeshes;
 
 const brickBodyMeshes = [
-  ...bodyCore('#d8a543'),
+  ...bodyFoundation,
+  rounded('module-tray', [bx - 0.049, 0.149, bz - 0.096], 0.055, '#394963', [0.02, 0.095, 0]),
+  ...[-0.357, -0.015, 0.328].map((x, i) =>
+    rounded('molded-module-' + i, [0.312, [0.241, 0.269, 0.21][i], bz - [0.072, 0.014, 0.043][i]],
+      0.064, ['#ef785d', '#70beb8', '#e6ab3f'][i], [x, [0.198, 0.181, 0.178][i], 0])),
   ...[-1, 1].flatMap((side) => [
-    sidePanel('lower-bumper-' + side, 0, -0.225, bx * 0.90, 0.12, side, '#344f62', 0.018),
-    ...[-0.34, 0, 0.34].map((x, i) =>
-      sidePanel('brick-panel-' + side + ':' + i, x, 0.055, 0.30, 0.34, side,
-        ['#ee7952', '#7bbfc1', '#f2cb56'][i], 0.019, 0.009)),
-    ...[-0.43, -0.25, -0.09, 0.09, 0.25, 0.43].map((x, i) =>
-      axleDisc('stud-' + side + ':' + i, 0.047, 0.013, '#e9e1c4',
-        [x, 0.055, side * (bz / 2 - 0.0065)], plastic, 12)),
+    sidePanel('connector-bed', [0.208, 0.115, 0.055], '#355968', -0.015, 0.180, side, 0.002),
+    ...[-0.368, 0.328].map((x, i) =>
+      axleDisc('connector-stud-' + side + ':' + i, 0.050, 0.054, '#ffe4aa',
+        [x, 0.178, side * (bz / 2 - 0.029)], plastic, 12)),
+    axleDisc('center-fastener-' + side, 0.034, 0.02, silver,
+      [-0.015, 0.18, side * (bz / 2 - 0.010)], steel, 8),
   ]),
 ];
 export const brickBody: AssetGeometry = () => brickBodyMeshes;
 
 const spaceBodyMeshes = [
-  box('seam-core', [bx, by * 0.76, bz * 0.84], '#344f70', [0, -by * 0.12, 0], steel),
-  oval('streamlined-shell', [bx * 0.98, by, bz * 0.93], '#aec7db', [0, 0, 0], { roughness: 0.3, metalness: 0.22 }),
+  ...bodyFoundation,
+  rounded('cockpit-deck', [bx - 0.075, 0.203, bz * 0.76], 0.098, '#a8c9dd', [-0.004, 0.218, 0],
+    { roughness: 0.28, metalness: 0.21 }),
+  oval('forward-nacelle', [0.473, 0.234, 0.70], '#527a9c', [0.326, 0.138, 0], steel),
   ...[-1, 1].flatMap((side) => [
-    oval('side-pod-' + side, [bx * 0.80, 0.25, 0.13], '#3c7796', [0, -0.04, side * (bz / 2 - 0.065)], plastic),
-    sidePanel('light-bar-' + side, 0.02, -0.04, bx * 0.54, 0.034, side, '#8ef0e7', 0.015, 0.006),
+    oval('swept-fender-' + side, [1.029, 0.266, 0.329], '#366d89', [0.012, 0.159, side * 0.283]),
+    sidePanel('light-bar-housing', [0.524, 0.080, 0.057], '#294960', 0.02, 0.162, side, 0.004),
+    sidePanel('light-bar', [0.448, 0.035, 0.018], ice, 0.025, 0.164, side, 0, glow('#57d3ce')),
+    sidePanel('access-latch', [0.126, 0.052, 0.048], '#a6bad1', -0.33, 0.134, side, 0.014, steel),
   ]),
-  box('rear-seam', [0.06, by, bz], '#344f70', [-bx / 2 + 0.03, 0, 0], steel),
-  box('front-seam', [0.035, by, bz], '#344f70', [bx / 2 - 0.0175, 0, 0], steel),
 ];
 export const spaceBody: AssetGeometry = () => spaceBodyMeshes;
 
 const [rx, ry, rz] = rearMount.size;
 const rearFace = -rx / 2;
-function rearCore(color: string, recess = 0.036): VisualMesh[] {
-  return [
-    box('rear-shell', [rx - recess, ry, rz], color, [recess / 2, 0, 0], plastic),
-    box('rear-edge-top', [recess, 0.045, rz], color, [rearFace + recess / 2, ry / 2 - 0.0225, 0], plastic),
-    box('rear-edge-bottom', [recess, 0.045, rz], color, [rearFace + recess / 2, -ry / 2 + 0.0225, 0], plastic),
-  ];
-}
+const rearFoundation = [
+  ...chassisCoupling(rx / 2 - 0.021),
+  rounded('ballast-base', [rx - 0.052, sillHeight + 0.071, sillWidth - 0.01], 0.059, '#344252',
+    [-0.002, -ry / 2 + (sillHeight + 0.071) / 2, 0], steel),
+];
+
 const classicRearMeshes = [
-  ...rearCore('#e7ae31'),
-  box('rear-panel', [0.032, 0.36, 0.50], '#a8782a', [rearFace + 0.018, 0.02, 0], plastic),
-  ...[-1, 1].map((side) => box('marker-' + side, [0.039, 0.09, 0.13], '#e76d50',
-    [rearFace + 0.0195, -0.14, side * 0.32], plastic)),
+  ...rearFoundation,
+  rounded('cast-counterweight', [rx - 0.054, 0.285, rz - 0.033], 0.11, '#e99a31',
+    [rearFace + 0.030 + (rx - 0.054) / 2, 0.171, 0]),
+  rounded('molded-bumper', [0.119, 0.197, 0.673], 0.056, '#3f4b60', [rearFace + 0.0725, -0.014, 0]),
+  rounded('tow-eye-surround', [0.055, 0.102, 0.192], 0.026, '#657d8b', [rearFace + 0.0335, -0.019, 0], steel),
+  rounded('tow-eye-inset', [0.028, 0.047, 0.105], 0.012, '#233044', [rearFace + 0.014, -0.019, 0]),
+  ...[-1, 1].flatMap((side) => [
+    rounded('marker-gasket-' + side, [0.088, 0.108, 0.174], 0.036, '#7b4739',
+      [rearFace + 0.056, 0.145, side * 0.234]),
+    rounded('marker-lens-' + side, [0.056, 0.068, 0.128], 0.026, '#f27150',
+      [rearFace + 0.029, 0.145, side * 0.234], glow('#d15331')),
+  ]),
 ];
 export const classicRear: AssetGeometry = () => classicRearMeshes;
 
 const batteryRearMeshes = [
-  ...rearCore('#327f75'),
-  box('battery-band', [0.034, 0.085, rz * 0.78], '#243f4b', [rearFace + 0.017, 0.218, 0], steel),
-  box('charge-screen', [0.031, 0.28, 0.65], '#213b42', [rearFace + 0.020, -0.02, 0], plastic),
-  ...[-0.22, -0.075, 0.075, 0.22].map((z, i) => box('charge-bar-' + i, [0.012, 0.15, 0.105],
-    ['#f5c85f', '#a8d16d', '#a8d16d', '#a8d16d'][i], [rearFace + 0.006, -0.02, z], glow('#6bba72'))),
+  ...rearFoundation,
+  rounded('power-pack', [rx - 0.052, 0.249, rz - 0.068], 0.066, '#419789', [0.003, 0.152, 0]),
+  rounded('removable-lid', [0.240, 0.098, 0.854], 0.044, '#aadac1', [0.013, 0.268, 0]),
+  ...[-1, 1].map((side) => rounded('lid-latch-' + side, [0.117, 0.109, 0.073], 0.032, amber,
+    [-0.007, 0.224, side * 0.393])),
+  rounded('charge-display', [0.086, 0.156, 0.569], 0.041, '#203b48', [rearFace + 0.052, 0.105, 0], glass),
+  ...[-0.189, -0.063, 0.063, 0.189].map((z, i) =>
+    rounded('charge-bar-' + i, [0.031, 0.078, 0.086], 0.014, i === 3 ? '#5d897e' : '#c4f497',
+      [rearFace + 0.0155, 0.105, z], i === 3 ? plastic : glow('#6ec287'))),
+  rounded('lower-guard', [0.118, 0.091, 0.625], 0.037, '#57797c', [rearFace + 0.059, -0.085, 0], steel),
 ];
 export const batteryRear: AssetGeometry = () => batteryRearMeshes;
 
 const boosterRearMeshes = [
-  ...rearCore('#49617e', 0.084),
+  ...rearFoundation,
+  rounded('thruster-yoke', [0.219, 0.286, 0.841], 0.072, '#596d9e', [0.018, 0.164, 0]),
+  rounded('upper-heat-shield', [0.193, 0.099, 0.557], 0.046, '#aebed7', [-0.020, 0.244, 0], steel),
   ...[-1, 1].flatMap((side) => [
-    rearDisc('booster-ring-' + side, 0.185, 0.07, '#eb9361', [rearFace + 0.054, 0.005, side * 0.215], steel),
-    rearDisc('nozzle-' + side, 0.139, 0.024, '#263747', [rearFace + 0.020, 0.005, side * 0.215], steel),
-    rearDisc('booster-core-' + side, 0.09, 0.011, '#7ce4e1', [rearFace + 0.0055, 0.005, side * 0.215], glow('#42bdbb')),
+    lathe('bell-' + side, [[0.106, -0.006], [0.138, -0.006], [0.170, 0.045], [0.174, 0.072],
+      [0.158, 0.089], [0.123, 0.089], [0.108, 0.073], [0.092, 0.029], [0.106, -0.006]],
+      24, '#f1a36b', [rearFace + 0.089, 0.121, side * 0.199], [0, 0, Math.PI / 2], steel),
+    rearDisc('nozzle-throat-' + side, 0.111, 0.028, '#2b394f',
+      [rearFace + 0.054, 0.121, side * 0.199], steel),
+    rearDisc('booster-core-' + side, 0.062, 0.025, ice,
+      [rearFace + 0.038, 0.121, side * 0.199], glow('#43cece')),
   ]),
-  box('top-band', [0.084, 0.06, rz * 0.87], '#edba62', [rearFace + 0.042, 0.22, 0], plastic),
+  rounded('lower-heat-shield', [0.127, 0.092, 0.611], 0.040, '#556786', [rearFace + 0.067, -0.092, 0], steel),
 ];
 export const boosterRear: AssetGeometry = () => boosterRearMeshes;
 
+const mastSteel: Finish = { roughness: 0.48, metalness: 0.5 };
 const mast = [
-  box('common-mast', [mastMount.size[0] - 0.012, mastMount.size[1], mastMount.size[2]], '#354553', [-0.006, 0, 0], steel),
+  box('common-mast', [mastMount.size[0] - 0.012, mastMount.size[1], mastMount.size[2]], '#354553', [-0.006, 0, 0], mastSteel),
   ...[-1, 1].map((side) => box('guide-' + side, [0.012, mastMount.size[1] * 0.9, 0.045],
-    '#8195a3', [mastMount.size[0] / 2 - 0.006, 0, side * 0.29], steel)),
+    '#8195a3', [mastMount.size[0] / 2 - 0.006, 0, side * 0.29], mastSteel)),
 ];
 export const commonMast: AssetGeometry = () => mast;

@@ -90,7 +90,16 @@ export function WarehouseEnvironment({ textures, walls, overhead }: {
   overhead: RefObject<Group | null>;
 }) {
   const physical = useRef<Group>(null);
-  const wallBatches = useMemo(() => batchByFinish(wallArchitecture), []);
+  const wallBatches = useMemo(() => {
+    const byWall = new Map<string, ArtBox[]>();
+    for (const box of wallArchitecture) {
+      if (!box.wallId) continue;
+      const parts = byWall.get(box.wallId) ?? [];
+      parts.push(box);
+      byWall.set(box.wallId, parts);
+    }
+    return [...byWall].map(([id, parts]) => ({ id, batches: batchByFinish(parts) }));
+  }, []);
   const roofBatches = useMemo(() => batchByFinish(overheadArchitecture), []);
   useFrame(({ gl }) => {
     const canvas = gl.domElement;
@@ -101,8 +110,9 @@ export function WarehouseEnvironment({ textures, walls, overhead }: {
     signal('warehouseArt', WAREHOUSE_ART_VERSION);
     signal('artStaticBoxes', physical.current?.children.length ?? 0);
     signal('artTextureCount', Object.values(textures).filter(Boolean).length);
-    signal('artWallInstances', walls.current?.children.reduce((count, object) =>
-      count + Number(object.userData.architectureInstances ?? 0), 0) ?? 0);
+    let wallInstances = 0;
+    walls.current?.traverse((object) => { wallInstances += Number(object.userData.architectureInstances ?? 0); });
+    signal('artWallInstances', wallInstances);
     signal('artOverheadInstances', overhead.current?.children.reduce((count, object) =>
       count + Number(object.userData.architectureInstances ?? 0), 0) ?? 0);
     // Last completed render: informational telemetry, not a frame-time claim.
@@ -115,8 +125,12 @@ export function WarehouseEnvironment({ textures, walls, overhead }: {
       <group ref={physical} name="warehouse-physical-surfaces">
         {warehouseLayout.staticBoxes.map((box) => <StaticSurface key={box.id} box={box} textures={textures} />)}
       </group>
-      <group ref={walls} name="warehouse-interior-walls" visible={false}>
-        {wallBatches.map(([finish, boxes]) => <ArtBatch key={finish} finish={finish} boxes={boxes} textures={textures} />)}
+      <group ref={walls} name="warehouse-interior-walls">
+        {wallBatches.map(({ id, batches }) => (
+          <group key={id} name={id} userData={{ warehouseWall: id }} visible={false}>
+            {batches.map(([finish, boxes]) => <ArtBatch key={finish} finish={finish} boxes={boxes} textures={textures} />)}
+          </group>
+        ))}
       </group>
       <group ref={overhead} name="warehouse-interior-overhead" visible={false}>
         {roofBatches.map(([finish, boxes]) => <ArtBatch key={finish} finish={finish} boxes={boxes} textures={textures} />)}

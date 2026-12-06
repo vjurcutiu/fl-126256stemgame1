@@ -28,7 +28,9 @@ test('D01-T01 / D01-T02 @smoke production gameplay scene renders at direct entry
   });
   expect(dimensions.width).toBeGreaterThan(0);
   expect(dimensions.height).toBeGreaterThan(0);
-  await expect(page.getByRole('button')).toHaveCount(1);
+  await expect(page.getByRole('button')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Reset level' })).toBeEnabled();
+  await expect(page.getByTestId('keyboard-controls')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Switch camera view' })).toBeEnabled();
   await expect(page.getByRole('combobox', { name: 'Graphics quality' })).toHaveValue('auto');
   await expect(canvas).toHaveAttribute('data-graphics-quality', 'high');

@@ -68,6 +68,7 @@ async function assertLayout(page: Page, canvas: Locator) {
   expect(stage).not.toBeNull();
   expect(stage!.width).toBeGreaterThan(100);
   expect(stage!.height).toBeGreaterThan(100);
+  await expect(page.getByTestId('keyboard-controls')).toHaveCount(0);
   const buttons = page.getByTestId('warehouse').getByRole('button');
   expect(await buttons.count()).toBe(8);
   const stick = page.getByTestId('movement-thumbstick');

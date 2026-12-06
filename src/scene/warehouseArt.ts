@@ -167,6 +167,7 @@ export const wallArchitecture: readonly ArtBox[] = warehouseLayout.staticBoxes
 export const overheadArchitecture: readonly ArtBox[] = overheadArt();
 export const overheadMinimumY = Math.min(...overheadArchitecture.map((box) => box.position[1] - box.size[1] / 2));
 
+/** Full-interior shell policy. Overview selects individual rear walls separately. */
 export function architectureVisibility(mode: CameraMode, eyeY: number, clearance = 0.18) {
   const interior = mode !== 'isometric';
   // Keep the entire roof cut away if a raised/obstructed chase camera

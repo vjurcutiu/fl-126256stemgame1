@@ -2,7 +2,7 @@
 
 **Decision (2026-12-06):** the owner approved the camera, lighting and environmental feature list, except ENV-06/G06 forklift asset refinement because that work was performed separately in Codex. The repository at approval (11067b0e026d6b7cdc22dd1e7a27263491825f55) has the refined procedural mesh geometry and shared renderer. Preserve those assets. This plan expands D07/D08 and their D09 acceptance; it does not add levels, objectives, collision geometry changes, native apps or extra game modes.
 
-**Status:** G01–G05 and G07 implemented, targeted unit/browser tests authored; execution and visual acceptance pending. G08 remains outstanding. G06 excluded from this work, not a claim that the external asset changes passed regression.
+**Status:** G01–G05, G07 and the owner-requested final polish P01 implemented; targeted unit, simulation and browser tests authored. Execution and visual acceptance pending. G08 remains outstanding. G06 excluded from this work, not a claim that the external asset changes passed regression.
 
 ## Feature register (25 active features)
 
@@ -47,7 +47,8 @@ ENV-06 forklift asset refinement is explicitly excluded. Keep existing stable ca
 | G05 — Advanced lighting | LGT-03,06,08,09,10 | Implemented: two vehicle-relative non-shadowing spotlights, shared soft ground-contact shading, procedural static illumination in the floor atlas, local PMREM reflection source and ACES exposure. G05-T01–05 authored; browser/visual/device verification pending. |
 | G06 — Forklift asset refinement | ENV-06 | **Excluded by owner.** Existing Codex changes retained. No additional model redesign. |
 | G07 — Graphics scalability | ENV-07–08 | Implemented: persisted Auto/Low/Medium/High settings, live renderer/light/resource scaling, foreground frame cadence telemetry, responsive selector. G07-T01–05 authored; actual device performance and regression remain pending. |
-| G08 — Validation | All active features | Planned: complete regression, visual review, real desktop/mobile measurements, C06/M04 evidence, Codex exploratory and D09 release gates. |
+| P01 — Final gameplay polish | Owner-approved additions before G08 | Implemented: Sims-style rear walls, view-specific transparency, desktop keyboard guide/reset, rear wheel steering animation and cargo-only containment. P01-T01–07 authored; real suite execution and visual review pending. |
+| G08 — Validation | All active features and P01 | Planned: complete regression, visual review, real desktop/mobile measurements, C06/M04 evidence, Codex exploratory and D09 release gates. |
 
 ## G01 baseline behavior (G02 refines chase and driver offsets below)
 
@@ -129,6 +130,32 @@ The gameplay toolbar now provides a native, accessible graphics selector on desk
 - G07-T04: browser reload/workshop persistence, manual override and Auto responsive device selection.
 - G07-T05: mobile browser quality switching, full-size selector and existing controls at phone/tablet sizes, orientation, camera mode, build and reset continuity. Existing layout regression also checks the selector.
 - G07 source probe: 33,755 checks passed using the staged TypeScript logic with type-only annotations removed. It checked the actual integrated quality/light/headlamp configurations, 400 native-DPR cases per preset, preference/storage boundaries, 16,000 rolling-window statistics comparisons against an independent reference, and 66 byte-identical protected source/asset files relative to de46a7a17d27e368bd2caffc74aed20b4db9f57c. It also checked case-insensitive repository path uniqueness and renderer/resource wiring. This is not a full TypeScript, Three.js rendering, Vitest, Rapier or Playwright run. Local project dependencies are unavailable and the package registry cannot be resolved in the execution environment. G08 must execute the real suites, record desktop/mobile visual and performance evidence, and resolve failures before acceptance. No Actions dispatch.
+
+## P01 — Final gameplay polish (owner requested)
+
+| ID | Feature | Implementation |
+| --- | --- | --- |
+| POL-01 | Sims-style overview cutaway | Keep the original low perimeter in every view; show only the two far tall wall sections in isometric, selecting them from the live camera heading during Q/E rotation. Perspective retains all four walls and the existing overhead policy. Overview fitting accounts for the complete 4.8 m shell bounds. |
+| POL-02 | Perspective visibility assist | Chase ghosts the forklift bodywork, wheels and mast at 0.19 of authored material opacity while preserving opaque moving forks. First person retains the cabin/mast cutaway and ghosts cargo near the live fork envelope at 0.25 of authored opacity. Original material flags and opacity are restored when the view/selected cargo changes. This is a conservative proximity-based visual aid, not a physical attachment detector or exact occlusion test. |
+| POL-03 | Desktop keyboard instructions | A compact guide in its own layout row below the 3D viewport in desktop isometric mode only; all supported movement, lift, precision, brake, rotation, view and reset keys. No overlay across the warehouse, mobile controls unchanged. |
+| POL-04 | Steering wheel animation | The existing rear wheel mounts act as yaw pivots while their nested roll groups retain the exact travel-driven wheel rotation. Steering responds to A/D, arrow keys and proportional thumbstick input, even while stationary; smooth recentering and reset. Rear axle steers opposite the requested nose turn, bounded at 30 degrees. This is visual steering, not a new physics drivetrain. |
+| POL-05 | Reset button | Existing desktop view/graphics toolbar gains a Reset level button in all three views. Same reset signal as R/mobile reset, clearing input and rebuilding the initial physical scene; selected appearance, camera mode and graphics preference are retained. |
+| POL-06 | Cargo containment | Four invisible cargo-only collider extensions exactly aligned with the existing low wall footprints, from their original top (0.44 m) to y=13 m, beyond the existing pathological height guard. Chassis, carriage, support surfaces, drive motor and cargo dimensions/masses remain unchanged. Physical containment is independent of camera cutaway. A complete enclosed floor also triggers existing scene recovery if a cargo center escapes beyond the outer floor plus 0.1 m or falls below its underside by 0.5 m. No clamping or teleportation during ordinary physics. |
+
+Rendering notes: wall batches are split per side and finish (40 wall/roof material batches in total, versus the previous 17). Original geometry instance count and texture set are unchanged. Only two tall wall groups render in isometric. The roof remains cut away. Wall selection switches at cardinal crossings; it is not an animated wall-height interpolation. Ghost rendering uses standard transparent materials with depth writes disabled, which can exhibit normal layered-transparency sorting artifacts. It does not change colliders or remove real shadow participation. Existing per-mesh materials are restored without allocating replacements. The source probe does not establish that the chosen opacity is visually optimal.
+
+P01 intentionally changes the physical collider count by four for the complete warehouse. Existing lifecycle tests account for the new cargo-only barriers; no physical tolerance was relaxed.
+
+Acceptance checks:
+- P01-T01: unit far-wall selection for all headings and full-shell framing at desktop, phone and tablet sizes.
+- P01-T02: unit reversible material transparency and view-relative nearby cargo selection through heading/lift changes.
+- P01-T03: unit bounded visual rear-wheel swivel, fractional input and recentering.
+- P01-T04: unit guard dimensions, bilateral collision group isolation and early escape detection.
+- P01-T05: Rapier elevated moving crates at all four edges, settle without falling out, plus exceptional escape/reset recovery.
+- P01-T06: browser four overview angles with rear walls, guide outside canvas, perspective transparency and restoration, same build/world/canvas; screenshot evidence.
+- P01-T07: browser rear-wheel animation at rest, reverse/lift, actual Reset level click restoring spawn/lift/orientation without losing build or quality. Existing desktop smoke and mobile layout tests cover the guide/button placement.
+
+P01 source probe: 59,101 assertions passed on staged source logic with TypeScript-only annotations removed. It checked 24,576 analytical corner projections across six viewport shapes and 512 headings each; 16,640 cargo visibility cases; four guard envelopes and bilateral collision filters; steering bounds/recentering across frame cadences; 79 mock material restoration scenarios; and 64 byte-identical protected source/asset files relative to e5a3905f1255d1890873d114dd76372841e5f5eb. The repository's asset geometry, physical layout, motor, lift and workshop files remain untouched. Intentional physics changes are limited to cargo containment, its collision group and early escape recovery plus the render-only wheel pivots. These checks are not a TypeScript compiler, actual Three.js transparency/shadow rendering, Rapier simulation or Playwright run. Local GitHub/package registry DNS remains unavailable. G08 must execute the real suites, visually review the cutaways/ghost opacity and verify that the high barriers contain actual raised loads. No Actions dispatch.
 
 ## Acceptance and evidence
 

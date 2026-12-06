@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { PhysicsRuntime, GRAVITY } from '../../src/physics/runtime';
 import { FIXED_STEP_SECONDS } from '../../src/physics/fixedStep';
+import { cargoContainmentBoxes } from '../../src/physics/cargoContainment';
 import { cargoParts, warehouseLayout } from '../../src/scene/layout';
 import type { CargoSpec, WarehouseLayout } from '../../src/scene/layout';
 import type { Vec3 } from '../../src/scene/config';
@@ -129,7 +130,7 @@ describe('D03-T04 lifecycle and reset', () => {
     const runtime = await create();
     const expected = {
       bodies: warehouseLayout.cargo.length + 2,
-      colliders: warehouseLayout.staticBoxes.length + warehouseLayout.cargo.reduce((sum, cargo) => sum + cargoParts(cargo).length, 0) + forkliftParts.length + forkliftWheels.length,
+      colliders: warehouseLayout.staticBoxes.length + cargoContainmentBoxes(warehouseLayout).length + warehouseLayout.cargo.reduce((sum, cargo) => sum + cargoParts(cargo).length, 0) + forkliftParts.length + forkliftWheels.length,
     };
     expect(runtime.counts()).toEqual(expected);
     for (let cycle = 0; cycle < 12; cycle++) {
@@ -182,5 +183,38 @@ describe('D03-T05 render cadence independence', () => {
     for (const result of results.slice(1)) {
       result.forEach((value, i) => expect(Math.abs(value - results[0][i])).toBeLessThan(0.005));
     }
+  });
+});
+
+describe('P01-T05 elevated cargo remains inside the lowered visible wall footprint', () => {
+  const cases: { name: string; spawn: Vec3; velocity: Vec3; axis: 'x' | 'z'; limit: number }[] = [
+    { name: 'east', spawn: [4.8, 1.45, 0], velocity: [4, 0, 0], axis: 'x', limit: 5.7 },
+    { name: 'west', spawn: [-4.8, 1.45, 0], velocity: [-4, 0, 0], axis: 'x', limit: 5.7 },
+    { name: 'south', spawn: [0, 1.45, 3.8], velocity: [0, 0, 4], axis: 'z', limit: 4.7 },
+    { name: 'north', spawn: [0, 1.45, -3.8], velocity: [0, 0, -4], axis: 'z', limit: 4.7 },
+  ];
+
+  it.each(cases)('blocks elevated cargo over the low $name wall without teleporting', async ({ spawn, velocity, axis, limit }) => {
+    const runtime = await create(fixture([crate('raised-probe', spawn)]));
+    const body = runtime.cargoBody('raised-probe');
+    body.setLinvel({ x: velocity[0], y: velocity[1], z: velocity[2] }, true);
+    for (let i = 0; i < 240; i++) {
+      runtime.step();
+      const p = body.translation();
+      expect(Math.abs(p[axis])).toBeLessThanOrEqual(limit + 0.06);
+      expect(p.y).toBeGreaterThan(-0.02);
+      expect(runtime.recoveryReason()).toBeNull();
+    }
+    expect(body.translation().y).toBeCloseTo(0.3, 1);
+  });
+
+  it('reports an actual numerical escape before a lost box falls far below the floor', async () => {
+    const runtime = await create();
+    const body = runtime.cargoBody('pallet-orange');
+    body.setTranslation({ x: 6.2, y: 1, z: 0.8 }, true);
+    expect(runtime.recoveryReason()).toBe('escaped');
+    runtime.reset();
+    expect(runtime.recoveryReason()).toBeNull();
+    expect(runtime.cargoBody('pallet-orange').translation().x).toBeCloseTo(0.85, 5);
   });
 });

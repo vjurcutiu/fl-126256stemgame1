@@ -1,3 +1,4 @@
+import { cargoContainmentBoxes } from '../../src/physics/cargoContainment';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PhysicsRuntime } from '../../src/physics/runtime';
 import { warehouseLayout } from '../../src/scene/layout';
@@ -141,7 +142,7 @@ describe('D04 lifecycle', () => {
     const runtime = await create();
     const count = runtime.counts();
     expect(count.bodies).toBe(2);
-    expect(count.colliders).toBe(warehouseLayout.staticBoxes.length + forkliftParts.length + forkliftWheels.length);
+    expect(count.colliders).toBe(warehouseLayout.staticBoxes.length + cargoContainmentBoxes(warehouseLayout).length + forkliftParts.length + forkliftWheels.length);
     drive(runtime, forward, 60);
     runtime.reset();
     expect(runtime.counts()).toEqual(count);

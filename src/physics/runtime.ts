@@ -9,6 +9,7 @@ import type { Axis, DriveInput } from '../vehicle/drive';
 import { assessBodyState } from './health';
 import type { RecoveryReason } from './health';
 import { collisionGroups } from './collisionGroups';
+import { cargoContainmentBoxes, cargoOutsideFloor } from './cargoContainment';
 
 export const SOLVER_ITERATIONS = 8;
 export const GRAVITY = { x: 0, y: -9.81, z: 0 } as const;
@@ -29,12 +30,12 @@ interface SimulationState {
   vehicle: ForkliftController | null;
 }
 
-function createFixedBox(world: World, box: StaticBoxSpec): void {
+function createFixedBox(world: World, box: StaticBoxSpec, group = box.id === 'floor' ? collisionGroups.floor : collisionGroups.obstacle): void {
   const [width, height, depth] = box.size;
   world.createCollider(
     RAPIER.ColliderDesc.cuboid(width / 2, height / 2, depth / 2)
       .setTranslation(...box.position)
-      .setCollisionGroups(box.id === 'floor' ? collisionGroups.floor : collisionGroups.obstacle)
+      .setCollisionGroups(group)
       .setFriction(box.friction)
       .setRestitution(box.restitution),
   );
@@ -75,6 +76,7 @@ function buildWorld(layout: WarehouseLayout): SimulationState {
     world.numSolverIterations = SOLVER_ITERATIONS;
     const cargoBodies = new Map<string, RigidBody>();
     for (const box of layout.staticBoxes) createFixedBox(world, box);
+    for (const box of cargoContainmentBoxes(layout)) createFixedBox(world, box, collisionGroups.containment);
     for (const cargo of layout.cargo) {
       if (cargoBodies.has(cargo.id)) throw new Error('Duplicate cargo ID: ' + cargo.id);
       cargoBodies.set(cargo.id, createCargo(world, cargo));
@@ -159,6 +161,11 @@ export class PhysicsRuntime {
         angularVelocity: body.angvel(),
       });
     });
+    if (reason === null) {
+      for (const body of this.active().cargoBodies.values()) {
+        if (cargoOutsideFloor(this.layout, body.translation())) return 'escaped';
+      }
+    }
     return reason;
   }
 

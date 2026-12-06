@@ -15,6 +15,7 @@ import type { CameraMode } from './scene/cameraViews';
 import { useTouchInput } from './touch/useTouchInput';
 import { TouchToolbar, TouchDrivingControls } from './touch/TouchControls';
 import { GraphicsQualitySelect } from './scene/GraphicsQualitySelect';
+import { DesktopControlGuide } from './scene/DesktopControlGuide';
 import { graphicsBudget, graphicsDpr, resolveGraphicsQuality, loadGraphicsPreference, saveGraphicsPreference } from './scene/graphicsQuality';
 import type { GraphicsPreference } from './scene/graphicsQuality';
 import './workshop/workshop.css';
@@ -50,7 +51,7 @@ function WarehouseScreen({ build, graphics, onGraphics }: {
 
   return (
     <main
-      className={'warehouse' + (touch.enabled ? ' is-touch' : '')}
+      className={'warehouse' + (touch.enabled ? ' is-touch' : ' is-desktop') + (mode === 'isometric' ? ' is-overview' : '')}
       aria-label="STEM warehouse demo"
       data-testid="warehouse"
       data-scene-ready={ready}
@@ -83,8 +84,13 @@ function WarehouseScreen({ build, graphics, onGraphics }: {
               <span>{CAMERA_LABELS[mode].name}</span><kbd>V</kbd>
             </button>
             <GraphicsQualitySelect preference={graphics} quality={quality} onChange={onGraphics} disabled={!ready} />
+            <button type="button" className="warehouse-reset-button" aria-label="Reset level"
+              title="Reset level (R)" disabled={!ready}
+              onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') event.stopPropagation(); }}
+              onClick={() => { touch.input.clear(); reset.request('manual'); }}>Reset <kbd>R</kbd></button>
+            <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>
           </div>
-          <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>
+          {mode === 'isometric' && <DesktopControlGuide />}
         </>}
     </main>
   );

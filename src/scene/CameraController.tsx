@@ -12,6 +12,10 @@ import type { Vec3 } from './config';
 import { CAMERA_CLEARANCE, solveChaseCamera } from './cameraObstacles';
 import { cameraRoom, cameraObstacles, overheadCameraBoxes } from './warehouseCameraObstacles';
 import { architectureVisibility } from './warehouseArt';
+import { raisedWallIds, overviewArtBounds, cargoObscuresForks, VEHICLE_GHOST_OPACITY, LOAD_GHOST_OPACITY } from './gameplayPolish';
+import { GhostMaterialController } from './ghostMaterials';
+import { cargoContactBounds } from './advancedLighting';
+import { warehouseLayout } from './layout';
 import { forkMounts } from '../vehicle/assets/mounts';
 import {
   boundsCorners, cameraPosition, fitOrthographicZoom,
@@ -22,7 +26,8 @@ import type { CameraTurnSignal } from './cameraTurnSignal';
 import type { SceneResetSignal } from './resetSignal';
 
 const { bounds, cameraRig } = sceneConfig;
-const corners = boundsCorners(bounds);
+const artBounds = overviewArtBounds(bounds);
+const corners = boundsCorners(artBounds);
 
 function setData(canvas: HTMLCanvasElement, name: string, value: string) {
   if (canvas.dataset[name] !== value) canvas.dataset[name] = value;
@@ -44,6 +49,8 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
   const previousVehicle = useRef<Group | null>(null);
   const point = useRef(new Vector3());
   const reducedMotion = useRef(false);
+  const ghost = useRef(new GhostMaterialController());
+  useEffect(() => () => ghost.current.restore(), []);
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -93,13 +100,45 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
     previousMode.current = activeMode;
     previousVehicle.current = vehicleRoot;
 
-    function syncArchitecture(eyeY: number, clearance = CAMERA_CLEARANCE) {
-      const visibility = architectureVisibility(activeMode, eyeY, clearance);
-      if (walls.current) walls.current.visible = visibility.walls;
+    function syncArchitecture(eye: Vector3, clearance = CAMERA_CLEARANCE) {
+      const visibility = architectureVisibility(activeMode, eye.y, clearance);
+      const raised = raisedWallIds(activeMode, eye.x - cameraRig.target[0], eye.z - cameraRig.target[2]);
+      if (walls.current) {
+        walls.current.visible = true;
+        for (const wall of walls.current.children) wall.visible = raised.includes(wall.userData.warehouseWall);
+      }
       if (overhead.current) overhead.current.visible = visibility.overhead;
-      setData(canvas, 'artArchitecture', walls.current?.visible ? 'interior' : 'cutaway');
+      setData(canvas, 'artArchitecture', activeMode === 'isometric' ? 'cutaway' : 'interior');
+      setData(canvas, 'artRaisedWalls', walls.current?.children.filter((wall) => wall.visible)
+        .map((wall) => String(wall.userData.warehouseWall)).sort().join('|') ?? '');
       setData(canvas, 'artOverhead', overhead.current?.visible ? 'visible' : 'hidden');
     }
+
+    // Only the vehicle bodywork is ghosted in chase; leave the moving
+    // fork carriage solid as a precise reference for cargo alignment.
+    // In the driver view, ghost only cargo close to the working forks.
+    const ghostRoots: Group[] = [];
+    let ghostCargo = 0;
+    if (activeMode === 'third-person' && vehicleRoot) ghostRoots.push(vehicleRoot);
+    if (activeMode === 'first-person' && vehicleRoot) {
+      const p = vehicleRoot.position;
+      const yaw = yawFromQuaternion(vehicleRoot.quaternion);
+      const lift = carriage.current ? carriage.current.position.y - p.y : 0;
+      for (const cargo of warehouseLayout.cargo) {
+        const root = cargoRoots.current.get(cargo.id);
+        if (!root) continue;
+        const cp = root.position;
+        const box = cargoContactBounds(cargo, [cp.x, cp.y, cp.z], root.quaternion);
+        if (cargoObscuresForks(box, [p.x, p.y, p.z], yaw, lift)) {
+          ghostRoots.push(root);
+          ghostCargo++;
+        }
+      }
+    }
+    const ghostCount = ghost.current.update(ghostRoots, activeMode === 'third-person' ? VEHICLE_GHOST_OPACITY : LOAD_GHOST_OPACITY);
+    setData(canvas, 'cameraGhostMeshes', String(ghostCount));
+    setData(canvas, 'cameraGhostCargo', String(ghostCargo));
+    setData(canvas, 'cameraGhostOpacity', ghostCount ? String(activeMode === 'third-person' ? VEHICLE_GHOST_OPACITY : LOAD_GHOST_OPACITY) : '1');
 
     if (activeMode !== 'isometric' && vehicleRoot) {
       const position = vehicleRoot.position;
@@ -134,7 +173,7 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
           ? solveChaseCamera(rig.anchor, rig.eye, previous, alpha, cameraRoom, [...obstacles, ...overheadCameraBoxes], margin)
           : openRoof;
         perspective.position.set(...solved.eye);
-        syncArchitecture(solved.eye[1], margin);
+        syncArchitecture(perspective.position, margin);
         moving = solved.recovering;
         setData(canvas, 'cameraBoomFraction', solved.desiredFraction.toFixed(5));
         setData(canvas, 'cameraObstruction', solved.obstruction ?? 'none');
@@ -145,7 +184,7 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
         // Driver eye stays rigidly attached to the vehicle. Do not apply
         // chase smoothing or obstruction retraction inside the cab.
         perspective.position.set(...rig.eye);
-        syncArchitecture(rig.eye[1]);
+        syncArchitecture(perspective.position);
         delete canvas.dataset.cameraBoomFraction;
         delete canvas.dataset.cameraObstruction;
         delete canvas.dataset.cameraClear;
@@ -181,7 +220,6 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
 
     if (root.camera !== overview) root.set({ camera: overview });
     const camera = overview;
-    syncArchitecture(camera.position.y);
     setData(canvas, 'cameraProjection', 'orthographic');
     delete canvas.dataset.cameraBoomFraction;
     delete canvas.dataset.cameraObstruction;
@@ -191,8 +229,9 @@ export function CameraController({ reset, turns, mode, vehicle, carriage, cargoR
     const position = cameraPosition(state.current, cameraRig);
     camera.position.set(...position);
     camera.lookAt(...cameraRig.target);
+    syncArchitecture(camera.position);
 
-    const zoom = fitOrthographicZoom(width, height, bounds, cameraRig);
+    const zoom = fitOrthographicZoom(width, height, artBounds, cameraRig);
     if (camera.left !== -width / 2 || camera.right !== width / 2 ||
       camera.top !== height / 2 || camera.bottom !== -height / 2 || camera.zoom !== zoom) {
       camera.left = -width / 2;

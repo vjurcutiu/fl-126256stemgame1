@@ -8,6 +8,7 @@ import { forkliftConfig } from '../vehicle/config';
 import { ForkliftModel, ForkCarriageModel } from '../vehicle/ForkliftModel';
 import { liftInputFromKeys } from '../vehicle/lift';
 import { useDrivingInput } from '../vehicle/useDrivingInput';
+import { visualSteerAngle } from '../vehicle/visualSteering';
 import { PhysicsRuntime } from './runtime';
 import type { SceneResetSignal } from '../scene/resetSignal';
 import type { TouchInput } from '../touch/TouchInput';
@@ -33,6 +34,7 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot, carria
   const observedReset = useRef(reset.generation);
   const runtime = useRef<PhysicsRuntime | null>(null);
   const wheelMeshes = useRef(new Map<string, Group>());
+  const steerAngle = useRef(0);
   const heldKeys = useDrivingInput();
   const reported = useRef(false);
   const reportedBuild = useRef<ForkliftBuildV1 | null>(null);
@@ -74,6 +76,7 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot, carria
       heldKeys.current.clear();
       touch.clear();
       active.reset();
+      steerAngle.current = 0;
       observedReset.current = reset.generation;
     }
 
@@ -128,11 +131,25 @@ export function CargoPhysics({ onReady, reset, build, touch, vehicleRoot, carria
       canvas.dataset.liftTarget = vehicle.liftTarget.toFixed(5);
       canvas.dataset.liftPressureRelieved = String(vehicle.liftPressureRelieved);
       canvas.dataset.liftInput = String(liftInput);
+      steerAngle.current = visualSteerAngle(steerAngle.current, input.steer, delta);
       let wheelAngleError = 0;
+      let rearSteer = 0, frontSteer = 0, rearCount = 0;
       for (const wheel of wheelMeshes.current.values()) {
         wheel.rotation.z = vehicle.wheelAngle;
+        const pivot = wheel.parent;
+        if (pivot?.userData.rearSteering) {
+          pivot.rotation.y = steerAngle.current;
+          rearSteer = pivot.rotation.y;
+          rearCount++;
+        } else if (pivot) {
+          pivot.rotation.y = 0;
+          frontSteer = pivot.rotation.y;
+        }
         wheelAngleError = Math.max(wheelAngleError, Math.abs(wheel.rotation.z - vehicle.wheelAngle));
       }
+      canvas.dataset.visualRearSteer = rearSteer.toFixed(5);
+      canvas.dataset.visualFrontSteer = frontSteer.toFixed(5);
+      canvas.dataset.visualSteerWheelCount = String(rearCount);
       canvas.dataset.visualWheelCount = String(wheelMeshes.current.size);
       canvas.dataset.visualWheelAngleError = wheelAngleError.toFixed(7);
       // Nonvisual browser-test signals are read from the rendered state.

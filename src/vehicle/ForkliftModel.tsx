@@ -46,7 +46,8 @@ export function ForkliftModel({ wheels, build = DEFAULT_BUILD }: { wheels: Map<s
         <MeshParts meshes={commonMast(1)} />
       </group>
       {wheelMounts.map((wheel) => (
-        <group key={wheel.id} position={wheel.position}>
+        <group key={wheel.id} position={wheel.position} name={'wheel-steer-' + wheel.id}
+          userData={{ rearSteering: wheel.position[0] < 0 }}>
           <group ref={(group) => {
             if (group) wheels.set(wheel.id, group);
             else wheels.delete(wheel.id);

@@ -61,3 +61,39 @@ html, body, #root {
 }
 .graphics-quality-control select:focus-visible { outline:3px solid #13778a; outline-offset:2px; }
 .graphics-quality-control select:disabled { opacity:.5; cursor:default; }
+
+/* Desktop guide and actions have their own layout rows, never covering
+   the projected warehouse. Touch retains its existing reserved areas. */
+.warehouse.is-desktop {
+  display:grid; grid-template-areas:"actions" "stage"; grid-template-rows:auto minmax(0,1fr);
+}
+.warehouse.is-desktop.is-overview {
+  grid-template-areas:"actions" "stage" "guide"; grid-template-rows:auto minmax(0,1fr) auto;
+}
+.is-desktop .warehouse-stage { grid-area:stage; overflow:hidden; }
+.is-desktop .warehouse-view-actions {
+  grid-area:actions; position:static; z-index:2; padding:8px 16px;
+  min-width:0; flex-wrap:wrap;
+}
+.is-desktop .warehouse-workshop-link { position:static; margin-left:auto; }
+.warehouse-reset-button {
+  display:flex; align-items:center; gap:8px; padding:9px 13px;
+  border:1px solid #53677540; border-radius:9px; background:#f7fbf9ed;
+  color:#23313b; font:inherit; font-size:13px; font-weight:750; cursor:pointer;
+}
+.warehouse-reset-button kbd,.warehouse-control-guide kbd {
+  font:inherit; font-size:11px; border:1px solid #9aafb9; border-radius:4px;
+  padding:2px 5px; background:#f7fbf9; color:#344e5b; white-space:nowrap;
+}
+.warehouse-reset-button:focus-visible { outline:3px solid #13778a; outline-offset:2px; }
+.warehouse-reset-button:disabled { opacity:.5; cursor:default; }
+.warehouse-control-guide {
+  grid-area:guide; display:flex; align-items:center; gap:18px; padding:10px 20px;
+  background:#edf3f3; border-top:1px solid #bacbd0; font-size:12px; color:#344e5b;
+}
+.warehouse-control-guide > strong { font-size:13px; }
+.warehouse-control-guide dl { display:flex; flex:1; flex-wrap:wrap; gap:8px 18px; margin:0; }
+.warehouse-control-guide dl > div { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.warehouse-control-guide dt { display:flex; align-items:center; gap:4px; font-weight:750; }
+.warehouse-control-guide dt small { font-size:10px; }
+.warehouse-control-guide dd { margin:0; }

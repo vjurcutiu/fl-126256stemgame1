@@ -154,7 +154,7 @@ Acceptance checks:
 
 ### Customization module — C01–C06
 
-The owner-approved next development module is documented in [customization requirements and batches](docs/customization-requirements.md). It adds 15 original or properly licensed visual assets across five slots (243 possible builds), a workshop preview, persistence and gameplay handoff. This explicitly supersedes the earlier exclusion of player-facing customization. C01–C06 precede final D07–D09 art, lighting and deployment.
+The owner-approved next development module is documented in [customization requirements and batches](docs/customization-requirements.md). C01 foundation is implemented; see [C01 status](docs/C01-status.md). It adds 15 original or properly licensed visual assets across five slots (243 possible builds), a workshop preview, persistence and gameplay handoff. This explicitly supersedes the earlier exclusion of player-facing customization. C01–C06 precede final D07–D09 art, lighting and deployment.
 
 ### D07 — High-quality forklift and warehouse assets
 

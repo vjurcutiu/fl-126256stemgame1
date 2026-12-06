@@ -1,6 +1,6 @@
 # Customization workshop — requirements and implementation batches
 
-**Status:** Approved scope and planned implementation; no customization code or assets delivered by this document.
+**Status:** C01 workshop foundation implemented; fresh automated and visual acceptance pending. C02–C06 remain planned. See [C01 implementation record](C01-status.md).
 
 **Decision:** The owner accepted the playable forklift module on 2026-12-06 and requested five groups of interchangeable, cool/funny visual parts, three variants per group. This extends the original pre-contract desktop demo; it is not a claim that the Upwork client explicitly required this expansion. Follow the [main requirements](../REQUIREMENTS.md) and [fl-prod process](https://github.com/vjurcutiu/fl-prod/blob/main/project-instructions.md).
 
@@ -109,10 +109,10 @@ Use local, bundled or repo-hosted assets. Record author/source, license, attribu
 **Complexity:** Low to moderate. **Dependencies:** accepted gameplay baseline. **Features:** C-F01, C-F02 (placeholder), C-F10 (navigation shell).
 
 - [ ] Confirm latest gameplay baseline and record outstanding failures without silently changing physics.
-- [ ] Establish workshop screen and styling, preview canvas/pedestal, five labeled category tabs, placeholder option controls, Play/return navigation.
-- [ ] Preserve current root warehouse entry during this foundation batch and expose an explicit workshop URL.
-- [ ] Establish accessible controls, scene/error boundaries, readiness transitions and a single mounted scene at a time.
-- [ ] Use existing default model in preview; asset swaps and persistence are later batches.
+- [x] Establish workshop screen and styling, preview canvas/pedestal, five labeled category tabs, placeholder option cards, Play/return navigation.
+- [x] Preserve current root warehouse entry during this foundation batch and expose an explicit workshop URL.
+- [x] Establish accessible controls, scene/error boundaries, readiness transitions and a single mounted scene at a time (browser acceptance pending).
+- [x] Use existing default model in preview; asset swaps and persistence are later batches.
 
 Acceptance:
 - C01-T01 (browser): navigate to workshop, see preview and five category controls, enter warehouse, return; no renderer or navigation errors.

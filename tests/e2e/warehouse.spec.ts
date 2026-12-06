@@ -29,6 +29,7 @@ test('D01-T01 / D01-T02 @smoke production scene renders directly', async ({ page
   expect(dimensions.width).toBeGreaterThan(0);
   expect(dimensions.height).toBeGreaterThan(0);
   await expect(page.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Workshop', exact: true })).toHaveAttribute('href', '#/workshop');
 
   await testInfo.attach('D01-warehouse', {
     body: await canvas.screenshot(),

@@ -1,30 +1,13 @@
-import { Component, useCallback, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { sceneConfig } from './scene/config';
 import { WarehouseScene } from './scene/WarehouseScene';
+import { RenderBoundary, RenderError } from './scene/RenderBoundary';
+import { screenFromHash } from './navigation';
+import { WorkshopScreen } from './workshop/WorkshopScreen';
+import './workshop/workshop.css';
 
-function RenderError() {
-  return (
-    <div className="render-error" role="alert">
-      The 3D scene could not start. Please use a desktop browser with WebGL 2 enabled.
-    </div>
-  );
-}
-
-class RenderBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? <RenderError /> : this.props.children;
-  }
-}
-
-export function App() {
+function WarehouseScreen() {
   const [ready, setReady] = useState(false);
   const markReady = useCallback(() => setReady(true), []);
 
@@ -46,6 +29,22 @@ export function App() {
           <WarehouseScene onReady={markReady} />
         </Canvas>
       </RenderBoundary>
+      <a className="warehouse-workshop-link" href="#/workshop">Workshop</a>
     </main>
   );
+}
+
+export function App() {
+  const [screen, setScreen] = useState(() => screenFromHash(window.location.hash));
+
+  useEffect(() => {
+    const sync = () => setScreen(screenFromHash(window.location.hash));
+    window.addEventListener('hashchange', sync);
+    sync();
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
+
+  // Different component trees ensure only the active scene owns a canvas,
+  // readiness flag and input listeners. Returning to play mounts fresh physics.
+  return screen === 'workshop' ? <WorkshopScreen /> : <WarehouseScreen />;
 }
